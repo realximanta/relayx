@@ -1,3 +1,7 @@
 # Project status
 
-Foundation scaffold committed; no real Telegram authentication, messaging, TDLib binaries, analytics or GitHub integration yet. No build or instrumentation result has been verified at initial commit. Next: M1. Version 0.1.0 is a placeholder development version; do not publish the foundation as a usable client.
+M1 foundation implemented on feat/m1-foundation. Verification is pending. The home screen and diagnostics route are credential-free. Diagnostics queries the loaded TDLib for its version and source revision. Authentication starts at M2.
+
+The upstream Gradle 8.10.2 wrapper JAR matches the published SHA-256 (2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046). The wrapper checks the official binary distribution SHA-256. The local build attempt stopped during distribution download with Network is unreachable. This environment lacks an Android SDK, NDK and emulator. No local Android test passes or device screenshot are claimed.
+
+CI builds pinned TDLib and OpenSSL, checks both APK ABI payloads, runs lint, JVM and x86_64 emulator tests, captures the home screen and audits the resolved runtime dependencies against OSV. See the PR checks and verification artifact for results. Arm64 runtime testing remains a device acceptance item. The manual signed APK workflow retains the existing secret names, version checks and owner-operated release process.

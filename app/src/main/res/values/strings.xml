@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">RelayX</string>
+    <string name="introduction">An independent Telegram client in development. Sign-in and messaging are planned for later milestones.</string>
+    <string name="diagnostics">Library diagnostics</string>
+    <string name="version">TDLib %1$s</string>
+    <string name="unavailable">The native library could not be verified on this device.</string>
+    <string name="back">Back</string>
+    <color name="icon_background">#103C35</color>
+</resources>

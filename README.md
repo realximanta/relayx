@@ -1,8 +1,8 @@
 # RelayX
 
-An independent Android client for Telegram, with a developer-focused dashboard and extensive local customization. Built with Kotlin, Jetpack Compose and (planned) official TDLib. Not affiliated with Telegram.
+An independent Android client for Telegram, with a developer-focused dashboard and extensive local customization. Built with Kotlin, Jetpack Compose and official TDLib. Not affiliated with Telegram.
 
-**Status:** initial project foundation; messaging and Telegram authentication are not implemented yet. Do not distribute a functional release until the roadmap acceptance gates pass.
+**Status:** M1 foundation under verification; messaging and Telegram authentication are not implemented yet. Do not distribute a functional release until the roadmap acceptance gates pass.
 
 - [Product roadmap](docs/ROADMAP.md)
 - [Owner setup and signed releases](docs/SETUP.md)
