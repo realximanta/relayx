@@ -3,6 +3,7 @@ description: Generate Java and both JNI libraries from matching source
 runs:
   using: composite
   steps:
+    - uses: android-actions/setup-android@v3
     - shell: bash
       run: |
         source scripts/native.lock
