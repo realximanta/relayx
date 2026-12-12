@@ -12,11 +12,11 @@ Fresh uninitialized cancellation uses Close and validates Ok plus the matching C
 
 ## CI architecture
 
-Fast CI replaces Android CI; no native compilation or emulator. A separate Native dependencies workflow publishes a durable content-addressed native-only Git branch bundle with matching Java/JNI, licenses, toolchain/source information, manifest and GitHub artifact attestation. Consumers fail quickly if missing/untrusted. Manual Android instrumentation and signed release publishing reuse the same verified native package. Owner-only bootstrap ref is pinned to e5e6f0520ad8bb4a99a338287850fcf5e8766ba5 and documented in SETUP.md.
+Fast CI replaces Android CI; no native compilation or emulator. A separate Native dependencies workflow publishes a durable content-addressed native-only Git branch bundle with matching Java/JNI, licenses, toolchain/source information, manifest and GitHub artifact attestation. Consumers fail quickly if missing/untrusted. Manual Android instrumentation and signed release publishing reuse the same verified native package. Owner-only bootstrap ref is pinned to 90f87d1dbcf750a826857afe669f6b8d92a99c04 and documented in SETUP.md.
 
 ## Verification
 
-Initial native publication attempt [48982252481](https://github.com/realximanta/relayx/actions/runs/48982252481) failed in 10 seconds: GHCR denied workflow credentials before compilation. Distribution changed to durable native-only orphan Git branches, with no registry permissions required. No native compilation occurred in that attempt.
+Initial native publication attempt [48982252481](https://github.com/realximanta/relayx/actions/runs/48982252481) failed in 10 seconds: GHCR denied workflow credentials before compilation. Distribution changed to durable native-only orphan Git branches, with no registry permissions required. No native compilation occurred in that attempt. A subsequent branch-based bootstrap was superseded to correct workflow expression syntax; the native concurrency group cancels the superseded build. Fast CI runs 48982298867 and 48982412310 failed early before the corrected trusted bundle was available; those runs are not successful performance benchmarks.
 
 
 Source changes and tests are authored, not yet executed. New native package publication, Fast CI duration, native reuse, corrected emulator test and dependency audit remain to be verified. Manual dispatch requires the workflow to exist on the default branch and owner-operated Actions access. No merge, release tags or app APK publication authorized or performed. M3 has not started.
