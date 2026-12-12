@@ -1,0 +1,9 @@
+# RelayX agent instructions
+
+Read README.md, docs/ROADMAP.md, docs/SETUP.md and docs/AGENT_PROMPTS.md before changing code. Inspect current main and active PRs. Work one milestone per feature branch; open a PR and report actual CI results, test counts, screenshots and blockers. Do not invent tests, fake data, claim successful builds or use unverified dependencies. Maintain docs/STATUS.md after each milestone. Preserve package com.relayx.app and signing contract unless the owner approves a change.
+
+Use native Kotlin/Compose, structured concurrency, official TDLib pinned to a reviewed commit, matching generated bindings and JNI libraries. Verify compatibility, artifact provenance and checksums. Never implement Telegram auth by asking users to forward codes or by routing credentials through a custom backend. No credential, session, signing material or real personal message content in Git, screenshots or logs. Tests use synthetic data; real account acceptance tests are owner-operated.
+
+Follow https://core.telegram.org/api/terms including privacy, independent branding, required sponsored channel messages and server-enforced entitlements. Use licensed assets. Do not bypass premium or server controls. No custom analytics or ads SDK. Direct user consent for GitHub/bot connections, least privilege, and never interfere with existing bot delivery.
+
+Run lint, JVM tests, debug compile and relevant emulator instrumentation; fix real failures, document any skipped tests and verify XML. Verify all ABI binaries, permissions and release signing workflow before release. Do not create releases, tags, change secrets, rotate signing keys or publish APKs without explicit owner approval. The initial screen is deliberately nonfunctional: replace it with real tested functionality milestone by milestone.
