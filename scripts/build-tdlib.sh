@@ -20,7 +20,8 @@ checkout() {
 }
 checkout td https://github.com/tdlib/td.git "$TD_REV"
 checkout openssl https://github.com/openssl/openssl.git "$OPENSSL_REV"
-export SOURCE_DATE_EPOCH=$(git -C td show -s --format=%ct HEAD)
+SOURCE_DATE_EPOCH=$(git -C td show -s --format=%ct HEAD)
+export SOURCE_DATE_EPOCH LC_ALL=C TZ=UTC
 src="$work/td/example/android"
 stage="$work/dist"
 java=java/org/drinkless/tdlib
@@ -44,16 +45,22 @@ for abi in arm64-v8a x86_64; do
   (
     cd "openssl-$abi"
     ../openssl/Configure "$target" no-shared no-tests no-module no-docs \
-      -D__ANDROID_API__=26 --libdir=lib --prefix="$prefix"
+      -U__ANDROID_API__ -D__ANDROID_API__=26 --libdir=lib --prefix=/usr/local --openssldir=/etc/ssl
     make -j"$jobs" build_libs
-    make install_dev
+    make DESTDIR="$prefix" install_dev
   )
   cmake -S "$src" -B "build-$abi" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" \
     -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static \
-    -DOPENSSL_ROOT_DIR="$prefix" -DTD_GIT_COMMIT_HASH="$TD_REV" -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_C_FLAGS="-ffile-prefix-map=$work=/src -ffile-prefix-map=$ANDROID_NDK_ROOT=/ndk" \
+    -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$work=/src -ffile-prefix-map=$ANDROID_NDK_ROOT=/ndk" \
+    -DOPENSSL_ROOT_DIR="$prefix/usr/local" -DTD_GIT_COMMIT_HASH="$TD_REV" -DCMAKE_BUILD_TYPE=Release
   cmake --build "build-$abi" --target tdjni --parallel "$jobs"
   so="build-$abi/libtdjni.so"
+  if LC_ALL=C grep -aFq -e "$work/" -e "$ANDROID_NDK_ROOT/" "$so"; then
+    echo "Unexpected host build path in $abi JNI binary" >&2
+    exit 1
+  fi
   llvm-readelf -h "$so" | grep -F "$machine"
   mkdir -p "$stage/jniLibs/$abi"
   cp "$so" "$stage/jniLibs/$abi/"
