@@ -1,0 +1,105 @@
+name: Native dependencies
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, fix/m2-auth-ci-optimization]
+    paths:
+      - scripts/native.lock
+      - scripts/build-tdlib.sh
+      - scripts/native-id.sh
+      - scripts/verify-native.py
+      - .github/workflows/native-build.yml
+permissions:
+  contents: read
+concurrency:
+  group: native-${ github.ref }
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.repository == 'realximanta/relayx' && (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/fix/m2-auth-ci-optimization' && github.actor == 'realximanta'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oras-project/setup-oras@v1
+        with:
+          version: 1.2.2
+      - name: Determine content identity
+        id: key
+        env:
+          GH_TOKEN: ${ github.token }
+        run: |
+          set -euo pipefail
+          key=$(bash scripts/native-id.sh)
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          image="ghcr.io/realximanta/relayx-tdlib:$key"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          printf '%s' "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # Reuse an already published, verified bundle; do not overwrite a content key.
+          if oras manifest fetch "$image" > /dev/null 2>&1; then
+            bash scripts/restore-native.sh
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.key.outputs.exists == 'false'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        if: steps.key.outputs.exists == 'false'
+        with:
+          packages: platform-tools
+      - name: Build pinned official sources
+        if: steps.key.outputs.exists == 'false'
+        env:
+          NATIVE_JOBS: 4
+        run: |
+          set -euo pipefail
+          source scripts/native.lock
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' "ndk;$NDK" "cmake;$CMAKE"
+          sudo apt-get update -q
+          sudo apt-get install -y gperf php-cli libssl-dev zlib1g-dev
+          bash scripts/build-tdlib.sh
+          bash scripts/native-id.sh --manifest > native-dist/NATIVE-INPUTS
+          { cat scripts/native.lock; echo "ANDROID_API=26"; echo "RUNNER=$ImageOS"; echo "SOURCE_COMMIT=$GITHUB_SHA"; java -version 2>&1; } > native-dist/BUILD-INFO
+          (cd native-dist && find assets java jniLibs NATIVE-INPUTS BUILD-INFO -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          python3 scripts/verify-native.py native-dist
+          tar -czf native-bundle.tar.gz -C native-dist .
+      - uses: actions/attest-build-provenance@v2
+        if: steps.key.outputs.exists == 'false'
+        with:
+          subject-path: native-bundle.tar.gz
+      - name: Publish durable OCI package
+        if: steps.key.outputs.exists == 'false'
+        env:
+          IMAGE: ${ steps.key.outputs.image }
+        run: |
+          set -euo pipefail
+          # Never replace an existing content-addressed version.
+          if oras manifest fetch "$IMAGE" >/dev/null 2>&1; then
+            echo "::error::Native version already exists; verify and reuse it instead."
+            exit 1
+          fi
+          oras push "$IMAGE" --artifact-type application/vnd.relayx.tdlib.v1 --annotation "org.opencontainers.image.source=https://github.com/realximanta/relayx" native-bundle.tar.gz:application/gzip
+      - name: Verify published package round-trip
+        if: steps.key.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${ github.token }
+        run: bash scripts/restore-native.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-verification-${ steps.key.outputs.key }
+          path: |
+            native-dist/SHA256SUMS
+            native-dist/NATIVE-INPUTS
+            native-dist/BUILD-INFO
+          if-no-files-found: error

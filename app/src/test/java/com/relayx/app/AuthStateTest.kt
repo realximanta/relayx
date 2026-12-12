@@ -47,6 +47,20 @@ class AuthStateTest {
         assertNotEquals(closed.id, other.id)
     }
 
+    @Test fun removalWaitsForInitializationAndNeverLocallyDeletesRestoredSessions() {
+        assertEquals(RemovalMode.CLOSE_FRESH, removalMode(false, true, false))
+        assertEquals(RemovalMode.WAIT, removalMode(false, false, false))
+        assertEquals(RemovalMode.WAIT, removalMode(false, true, true))
+        assertEquals(RemovalMode.LOG_OUT, removalMode(true, false, true))
+    }
+
+    @Test fun cleanupRequiresBothNativeAcknowledgementAndClosed() {
+        for (removing in listOf(false, true))
+            for (accepted in listOf(false, true))
+                for (closed in listOf(false, true))
+                    assertEquals(removing && accepted && closed, canCleanup(removing, accepted, closed))
+    }
+
     @Test fun unsupportedStatesNeverClaimSuccess() {
         assertEquals(AuthStep.UNSUPPORTED, reduceAuth(initial, TdApi.AuthorizationStateWaitOtherDeviceConfirmation("tg://test"), 0).step)
     }
