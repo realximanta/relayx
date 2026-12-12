@@ -13,9 +13,9 @@ fi
 archive="$tmp/native-bundle.tar.gz"
 test -f "$archive"
 # Only reviewed main or the explicitly authorized, owner-pushed M2 bootstrap branch.
-# Remove the bootstrap exception once main has published a replacement native version.
+# The migration exception is pinned to one immutable source commit, not future branch pushes.
 if ! gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/main --deny-self-hosted-runners; then
-  gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/fix/m2-auth-ci-optimization --deny-self-hosted-runners
+  gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/fix/m2-auth-ci-optimization --source-digest 5d62584eee5945c944b549531afe7b133525560e --deny-self-hosted-runners
 fi
 rm -rf native-dist
 mkdir native-dist
