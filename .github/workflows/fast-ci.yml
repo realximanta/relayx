@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: fast-${ github.event.pull_request.number || github.ref }
+  group: fast-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
@@ -22,7 +22,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          cache-read-only: ${ github.ref != 'refs/heads/main' }
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - uses: ./.github/actions/tdlib
       - name: Resolve dependency inventory
         id: inventory

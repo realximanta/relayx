@@ -12,8 +12,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-${ github.ref }
-  cancel-in-progress: false
+  group: "native-${ github.ref }"
+  cancel-in-progress: true
 jobs:
   native:
     if: github.repository == 'realximanta/relayx' && (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/fix/m2-auth-ci-optimization' && github.actor == 'realximanta'))
@@ -30,7 +30,7 @@ jobs:
       - name: Determine content identity
         id: key
         env:
-          GH_TOKEN: ${ github.token }
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           key=$(bash scripts/native-id.sh)
@@ -99,11 +99,11 @@ jobs:
       - name: Verify published package round-trip
         if: steps.key.outputs.exists == 'false'
         env:
-          GH_TOKEN: ${ github.token }
+          GH_TOKEN: ${{ github.token }}
         run: bash scripts/restore-native.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: native-verification-${ steps.key.outputs.key }
+          name: native-verification-${{ steps.key.outputs.key }}
           path: |
             native-dist/SHA256SUMS
             native-dist/NATIVE-INPUTS
