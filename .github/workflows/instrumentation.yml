@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  packages: read
 concurrency:
   group: instrumentation-${ github.ref }
   cancel-in-progress: true

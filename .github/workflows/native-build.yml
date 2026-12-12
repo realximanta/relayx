@@ -20,17 +20,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
-      contents: read
-      packages: write
+      contents: write
       id-token: write
       attestations: write
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: oras-project/setup-oras@v1
-        with:
-          version: 1.2.2
       - name: Determine content identity
         id: key
         env:
@@ -39,15 +35,18 @@ jobs:
           set -euo pipefail
           key=$(bash scripts/native-id.sh)
           echo "key=$key" >> "$GITHUB_OUTPUT"
-          image="ghcr.io/realximanta/relayx-tdlib:$key"
-          echo "image=$image" >> "$GITHUB_OUTPUT"
-          printf '%s' "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # Reuse an already published, verified bundle; do not overwrite a content key.
-          if oras manifest fetch "$image" > /dev/null 2>&1; then
+          ref="refs/heads/native-bundles/$key"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          # Distinguish absent refs from transport errors.
+          rc=0
+          git ls-remote --exit-code https://github.com/realximanta/relayx.git "$ref" >/dev/null || rc=$?
+          if [[ "$rc" == 0 ]]; then
             bash scripts/restore-native.sh
             echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
+          elif [[ "$rc" == 2 ]]; then
             echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            exit "$rc"
           fi
       - uses: actions/setup-java@v4
         if: steps.key.outputs.exists == 'false'
@@ -78,18 +77,25 @@ jobs:
         if: steps.key.outputs.exists == 'false'
         with:
           subject-path: native-bundle.tar.gz
-      - name: Publish durable OCI package
+      - name: Publish durable native-only Git ref
         if: steps.key.outputs.exists == 'false'
         env:
-          IMAGE: ${ steps.key.outputs.image }
+          GH_TOKEN: ${{ github.token }}
+          TARGET_REF: ${{ steps.key.outputs.ref }}
         run: |
           set -euo pipefail
-          # Never replace an existing content-addressed version.
-          if oras manifest fetch "$IMAGE" >/dev/null 2>&1; then
-            echo "::error::Native version already exists; verify and reuse it instead."
-            exit 1
-          fi
-          oras push "$IMAGE" --artifact-type application/vnd.relayx.tdlib.v1 --annotation "org.opencontainers.image.source=https://github.com/realximanta/relayx" native-bundle.tar.gz:application/gzip
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          git init -q "$stage"
+          git -C "$stage" config user.name 'github-actions[bot]'
+          git -C "$stage" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          split -b 40M -d -a 4 native-bundle.tar.gz "$stage/native-bundle.tar.gz.part-"
+          cp native-dist/BUILD-INFO native-dist/NATIVE-INPUTS native-dist/SHA256SUMS "$stage/"
+          git -C "$stage" add .
+          git -C "$stage" commit -qm "Attested native bundle $TARGET_REF"
+          gh auth setup-git
+          # New orphan branch only. No force-push, no Git tags, no GitHub releases.
+          git -C "$stage" push https://github.com/realximanta/relayx.git "HEAD:$TARGET_REF"
       - name: Verify published package round-trip
         if: steps.key.outputs.exists == 'false'
         env:

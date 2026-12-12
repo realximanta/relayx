@@ -12,9 +12,12 @@ Fresh uninitialized cancellation uses Close and validates Ok plus the matching C
 
 ## CI architecture
 
-Fast CI replaces Android CI; no native compilation or emulator. A separate Native dependencies workflow publishes a durable content-addressed GHCR bundle with matching Java/JNI, licenses, toolchain/source information, manifest and GitHub artifact attestation. Consumers fail quickly if missing/untrusted. Manual Android instrumentation and signed release publishing reuse the same verified native package. Owner-only bootstrap ref and immutable commit are documented in SETUP.md.
+Fast CI replaces Android CI; no native compilation or emulator. A separate Native dependencies workflow publishes a durable content-addressed native-only Git branch bundle with matching Java/JNI, licenses, toolchain/source information, manifest and GitHub artifact attestation. Consumers fail quickly if missing/untrusted. Manual Android instrumentation and signed release publishing reuse the same verified native package. Owner-only bootstrap ref and immutable commit are documented in SETUP.md.
 
 ## Verification
+
+Initial native publication attempt [48982252481](https://github.com/realximanta/relayx/actions/runs/48982252481) failed in 10 seconds: GHCR denied workflow credentials before compilation. Distribution changed to durable native-only orphan Git branches, with no registry permissions required. No native compilation occurred in that attempt.
+
 
 Source changes and tests are authored, not yet executed. New native package publication, Fast CI duration, native reuse, corrected emulator test and dependency audit remain to be verified. Manual dispatch requires the workflow to exist on the default branch and owner-operated Actions access. No merge, release tags or app APK publication authorized or performed. M3 has not started.
 

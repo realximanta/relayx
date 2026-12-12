@@ -15,4 +15,4 @@ Official references: [TDLib](https://github.com/tdlib/td), [Telegram API](https:
 
 ## Development checks
 
-Routine pushes to main and PRs run Fast CI (no native compilation, no emulator). Native dependencies are pinned, content-addressed and attested in GHCR; see [setup](docs/SETUP.md#3-local-development-and-ci). Android instrumentation is manually dispatched at runtime acceptance gates. Signed release publishing remains owner-controlled. See [status](docs/STATUS.md) for actual verification results.
+Routine pushes to main and PRs run Fast CI (no native compilation, no emulator). Native dependencies are pinned, content-addressed and attested in native-only Git refs; see [setup](docs/SETUP.md#3-local-development-and-ci). Android instrumentation is manually dispatched at runtime acceptance gates. Signed release publishing remains owner-controlled. See [status](docs/STATUS.md) for actual verification results.

@@ -5,7 +5,6 @@ on:
   pull_request:
 permissions:
   contents: read
-  packages: read
 concurrency:
   group: fast-${ github.event.pull_request.number || github.ref }
   cancel-in-progress: true

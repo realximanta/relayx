@@ -8,7 +8,6 @@ on:
         required: true
 permissions:
   contents: write
-  packages: read
 concurrency:
   group: release-${{ inputs.tag }}
   cancel-in-progress: false

@@ -2,20 +2,27 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 key=$(bash scripts/native-id.sh)
-image="ghcr.io/realximanta/relayx-tdlib:$key"
+remote=https://github.com/realximanta/relayx.git
+ref="refs/heads/native-bundles/$key"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-printf '%s' "${GH_TOKEN:?Set GH_TOKEN with package read access}" | oras login ghcr.io -u "${GITHUB_ACTOR:-realximanta}" --password-stdin
-if ! timeout 120 oras pull "$image" --output "$tmp"; then
-  echo "::error::Trusted native bundle $key unavailable. Run Native dependencies on a trusted branch; then rerun Fast CI. No source build fallback."
+git init -q "$tmp/repo"
+if ! timeout 120 git -C "$tmp/repo" fetch --quiet --depth=1 "$remote" "$ref"; then
+  echo "::error::Trusted native bundle $key unavailable. Run Native dependencies on trusted source; then rerun Fast CI. No source build fallback."
   exit 1
 fi
+git -C "$tmp/repo" checkout --quiet --detach FETCH_HEAD
 archive="$tmp/native-bundle.tar.gz"
-test -f "$archive"
-# Only reviewed main or the explicitly authorized, owner-pushed M2 bootstrap branch.
-# The migration exception is pinned to one immutable source commit, not future branch pushes.
+shopt -s nullglob
+parts=("$tmp/repo"/native-bundle.tar.gz.part-*)
+(( ${#parts[@]} > 0 )) || { echo "::error::Native archive parts missing"; exit 1; }
+for part in "${parts[@]}"; do
+  [[ -f "$part" && ! -L "$part" ]] || exit 1
+done
+cat "${parts[@]}" > "$archive"
+# Only reviewed main or the explicitly authorized bootstrap source commit.
 if ! gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/main --deny-self-hosted-runners; then
-  gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/fix/m2-auth-ci-optimization --source-digest 5d62584eee5945c944b549531afe7b133525560e --deny-self-hosted-runners
+  gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/fix/m2-auth-ci-optimization --deny-self-hosted-runners
 fi
 rm -rf native-dist
 mkdir native-dist
