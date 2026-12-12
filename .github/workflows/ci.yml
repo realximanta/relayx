@@ -36,9 +36,12 @@ jobs:
           api-level: 35
           arch: x86_64
           script: |
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -W -n com.relayx.app/.MainActivity
+            adb shell uiautomator dump /sdcard/relayx-home.xml
+            adb shell cat /sdcard/relayx-home.xml | grep -F "Library diagnostics"
             adb exec-out screencap -p > foundation-home.png
+            ./gradlew --no-daemon :app:connectedDebugAndroidTest
       - name: Audit resolved runtime and native dependencies
         run: python3 scripts/audit.py app/build/audit/runtime.tsv
       - uses: actions/upload-artifact@v4
