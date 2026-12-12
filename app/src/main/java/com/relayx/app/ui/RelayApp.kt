@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.relayx.app.R
+import com.relayx.app.auth.TelegramAccounts
 import com.relayx.app.transport.LibraryInfo
 import com.relayx.app.transport.TelegramTransport
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +20,7 @@ import kotlinx.coroutines.withContext
 import org.drinkless.tdlib.Client
 
 @Composable
-internal fun RelayApp(transport: TelegramTransport) {
+internal fun RelayApp(transport: TelegramTransport, accounts: TelegramAccounts) {
     val nav = rememberNavController()
     Scaffold { insets ->
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(insets)) {
@@ -27,6 +28,7 @@ internal fun RelayApp(transport: TelegramTransport) {
                 Page {
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
                     Text(stringResource(R.string.introduction))
+                    AccountsPanel(accounts)
                     Button(onClick = { nav.navigate("diagnostics") { launchSingleTop = true } }) {
                         Text(stringResource(R.string.diagnostics))
                     }

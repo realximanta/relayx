@@ -1,3 +1,19 @@
+# M2 — Telegram authentication and accounts (under review)
+
+Implementation uses the existing pinned TDLib Java/JNI integration. Owner-provided build credentials are required to initiate Telegram login; CI remains credential-free. No account login was performed by the developer.
+
+- Phone and country calling codes from TDLib, code and resend, email login, two-step password and recovery via Telegram.
+- Per-account UUID directories in no-backup app storage and random database keys encrypted with account-specific Android Keystore AES-GCM keys. The index stores UUIDs, active selection and removal markers, not phone numbers or passwords.
+- Native authorization updates are authoritative; account switching does not fabricate success. Logout uses TDLib and waits for Closed before deleting storage and keys. Pending removal is persisted.
+- No arbitrary three-account cap. Multiple TDLib clients are retained in the app process; resource usage with many accounts remains to be measured.
+- Unsupported states: new-account registration, QR login, passkeys, store purchase, third-party identity tokens and Firebase-specific verification. These are not simulated. Secret chats are disabled until supported. Real server behavior, offline restore and on-device login/logout remain owner acceptance tests.
+
+## Verification status
+
+Added JVM reducer/error/cancellation-gate tests and Android Keystore isolation/restore/cleanup tests, and a native pre-initialization cancellation test. Not yet executed: Android SDK/NDK and emulator are unavailable in the editing environment. Existing Android CI must verify lint, JVM and instrumentation tests, APK checksums, screenshot and dependency audit. Do not merge until results are reviewed. No release, tag or release APK created.
+
+---
+
 # M1 — Android foundation
 
 The foundation is implemented on [PR #1](https://github.com/realximanta/relayx/pull/1). The home screen and library diagnostics work without credentials. Diagnostics calls TDLib for the loaded library version and commit. Authentication and messaging belong to M2 and M3.
