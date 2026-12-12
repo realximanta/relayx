@@ -1,0 +1,10 @@
+TD_REV=ba53e6aefe05047ca11c476bfad519c5d580e7d5
+OPENSSL_REV=938b2b47eb2a7c2d12fd0f23aa14b560249883ca
+NDK=28.2.13676358
+CMAKE=3.22.1
+ANDROID_API=26
+RUNNER=ubuntu24
+SOURCE_COMMIT=90f87d1dbcf750a826857afe669f6b8d92a99c04
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
+OpenJDK 64-Bit Server VM Temurin-17.0.21.1+2 (build 17.0.21.1+2, mixed mode, sharing)

@@ -1,0 +1,5 @@
+622099de01b0852e24cceeb1f1f7df9e0b4758312092d4322be5be9b4e129702  scripts/native.lock
+9e8836f1776c8f04908b89e27b14e9cbe1a3a3d2aa695d70d7c576270579fb86  scripts/build-tdlib.sh
+a74daf8647d27b9d3fb8cf5be4762bdd4c9e03a798df9adaa24671e9de6f5a26  scripts/native-id.sh
+5a9518474c2af40e25872658e3a5f2bac972c8cd4409cc0038aa1771deb06cbc  scripts/verify-native.py
+60421cf08143cb1a6b8810181d8ab11fd813f27a02a363ce064b9b6cd2c58864  .github/workflows/native-build.yml
