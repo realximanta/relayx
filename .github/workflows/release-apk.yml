@@ -35,9 +35,8 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
           cache-read-only: true
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: ./.github/actions/tdlib
       - name: Build signed APK
         env:
           TELEGRAM_API_ID: ${{ vars.TELEGRAM_API_ID }}
@@ -58,7 +57,7 @@ jobs:
           trap 'rm -f "$RELAYX_KEYSTORE_PATH"' EXIT
           printf '%s' "$RELAYX_KEYSTORE_BASE64" | base64 --decode > "$RELAYX_KEYSTORE_PATH"
           unset RELAYX_KEYSTORE_BASE64
-          gradle --no-daemon :app:lintRelease :app:testReleaseUnitTest :app:assembleRelease
+          ./gradlew --no-daemon :app:lintRelease :app:testReleaseUnitTest :app:assembleRelease
       - name: Verify APK and prepare assets
         run: |
           set -euo pipefail

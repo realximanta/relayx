@@ -1,0 +1,81 @@
+package com.relayx.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.relayx.app.R
+import com.relayx.app.transport.LibraryInfo
+import com.relayx.app.transport.TelegramTransport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.drinkless.tdlib.Client
+
+@Composable
+internal fun RelayApp(transport: TelegramTransport) {
+    val nav = rememberNavController()
+    Scaffold { insets ->
+        NavHost(nav, startDestination = "home", modifier = Modifier.padding(insets)) {
+            composable("home") {
+                Page {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
+                    Text(stringResource(R.string.introduction))
+                    Button(onClick = { nav.navigate("diagnostics") { launchSingleTop = true } }) {
+                        Text(stringResource(R.string.diagnostics))
+                    }
+                }
+            }
+            composable("diagnostics") {
+                val state by produceState<Probe>(Probe.Loading, transport) {
+                    value = withContext(Dispatchers.IO) {
+                        try {
+                            Probe.Ready(transport.libraryInfo())
+                        } catch (_: LinkageError) {
+                            Probe.Failed
+                        } catch (_: Client.ExecutionException) {
+                            Probe.Failed
+                        } catch (_: IllegalStateException) {
+                            Probe.Failed
+                        } catch (_: IllegalArgumentException) {
+                            Probe.Failed
+                        }
+                    }
+                }
+                Page {
+                    Text(stringResource(R.string.diagnostics), style = MaterialTheme.typography.headlineMedium)
+                    when (val probe = state) {
+                        Probe.Loading -> CircularProgressIndicator()
+                        Probe.Failed -> Text(stringResource(R.string.unavailable))
+                        is Probe.Ready -> {
+                            Text(stringResource(R.string.version, probe.info.version))
+                            Text(probe.info.revision, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    OutlinedButton(onClick = { nav.popBackStack() }) { Text(stringResource(R.string.back)) }
+                }
+            }
+        }
+    }
+}
+
+private sealed interface Probe {
+    data object Loading : Probe
+    data object Failed : Probe
+    data class Ready(val info: LibraryInfo) : Probe
+}
+
+@Composable
+private fun Page(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        content = content
+    )
+}
