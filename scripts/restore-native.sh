@@ -22,7 +22,7 @@ done
 cat "${parts[@]}" > "$archive"
 # Only reviewed main or the explicitly authorized bootstrap source commit.
 if ! gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/main --deny-self-hosted-runners; then
-  gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/fix/m2-auth-ci-optimization --deny-self-hosted-runners
+  gh attestation verify "$archive" --repo realximanta/relayx --signer-workflow realximanta/relayx/.github/workflows/native-build.yml --source-ref refs/heads/fix/m2-auth-ci-optimization --source-digest e5e6f0520ad8bb4a99a338287850fcf5e8766ba5 --deny-self-hosted-runners
 fi
 rm -rf native-dist
 mkdir native-dist

@@ -12,7 +12,7 @@ Fresh uninitialized cancellation uses Close and validates Ok plus the matching C
 
 ## CI architecture
 
-Fast CI replaces Android CI; no native compilation or emulator. A separate Native dependencies workflow publishes a durable content-addressed native-only Git branch bundle with matching Java/JNI, licenses, toolchain/source information, manifest and GitHub artifact attestation. Consumers fail quickly if missing/untrusted. Manual Android instrumentation and signed release publishing reuse the same verified native package. Owner-only bootstrap ref and immutable commit are documented in SETUP.md.
+Fast CI replaces Android CI; no native compilation or emulator. A separate Native dependencies workflow publishes a durable content-addressed native-only Git branch bundle with matching Java/JNI, licenses, toolchain/source information, manifest and GitHub artifact attestation. Consumers fail quickly if missing/untrusted. Manual Android instrumentation and signed release publishing reuse the same verified native package. Owner-only bootstrap ref is pinned to e5e6f0520ad8bb4a99a338287850fcf5e8766ba5 and documented in SETUP.md.
 
 ## Verification
 

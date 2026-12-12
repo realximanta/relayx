@@ -29,7 +29,7 @@ Clear clipboard after adding the Base64 value: Set-Clipboard -Value ''. Never co
 
 ## 3. Local development and CI
 
-Use JDK 17, Android SDK platform 35, build-tools 35.0.0 and the committed Gradle 8.10.2 wrapper. Native dependencies are published as an native archive in the same repository at refs/heads/native-bundles/<content-sha256> under a SHA-256 content version, calculated by scripts/native-id.sh from native.lock, the source build script, identity and verification scripts and the native build workflow. Application Kotlin/UI changes do not change it. No Git tag or app release is created by native publication.
+Use JDK 17, Android SDK platform 35, build-tools 35.0.0 and the committed Gradle 8.10.2 wrapper. Native dependencies are published as a native archive in the same repository at refs/heads/native-bundles/<content-sha256> under a SHA-256 content version, calculated by scripts/native-id.sh from native.lock, the source build script, identity and verification scripts and the native build workflow. Application Kotlin/UI changes do not change it. No Git tag or app release is created by native publication.
 
 ### Native retrieval (Linux/WSL)
 
@@ -51,7 +51,7 @@ The restore script downloads the exact native archive version, verifies GitHub-h
 | Android instrumentation | manual only | complete emulator suite and screenshot/XML; 20-minute cap |
 | Build signed release APK | manual on main | existing reviewed version release only; 20-minute cap |
 
-First-time bootstrap: the owner-pushed fix/m2-auth-ci-optimization branch can publish the initial attested native bundle on its native-input push, because the workflow is not on main yet. No PR event or fork can publish trusted artifacts. Fast CI may fail quickly before the first publication completes; rerun the failed job once the native package is available. The verifier pins the bootstrap ref to the immutable native publication source commit; later changes to that branch cannot satisfy this exception. Remove the exception when a replacement native version is published from main. Publication requires the repository's workflow token to have contents:write. If the bundle is missing after bootstrap, run Native dependencies from reviewed main; ordinary CI must not compile it.
+First-time bootstrap: the owner-pushed fix/m2-auth-ci-optimization branch can publish the initial attested native bundle on its native-input push, because the workflow is not on main yet. No PR event or fork can publish trusted artifacts. Fast CI may fail quickly before the first publication completes; rerun the failed job once the native package is available. The verifier pins the bootstrap ref to the immutable native publication source commit e5e6f0520ad8bb4a99a338287850fcf5e8766ba5; later changes to that branch cannot satisfy this exception. Remove the exception when a replacement native version is published from main. Publication requires the repository's workflow token to have contents:write. If the bundle is missing after bootstrap, run Native dependencies from reviewed main; ordinary CI must not compile it.
 
 After the workflow is registered on the default branch, select Actions > Android instrumentation > Run workflow and choose the reviewed candidate branch. Run only once per meaningful milestone or runtime fix, not on every commit. Download instrumentation-verification and inspect screenshots and all XML. Native-build reports and Fast CI reports are separate; emulator failures cannot suppress the dependency audit. The GitHub connector cannot dispatch new workflows directly.
 
