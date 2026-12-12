@@ -10,7 +10,7 @@ runs:
       run: |
         source scripts/native.lock
         sdkmanager 'platforms;android-35' 'build-tools;35.0.0' "ndk;$NDK" "cmake;$CMAKE"
-    - uses: actions/cache@v4
+    - uses: actions/cache/restore@v4
       id: native
       with:
         path: native-dist
@@ -24,3 +24,8 @@ runs:
     - shell: bash
       working-directory: native-dist
       run: sha256sum --check SHA256SUMS
+    - uses: actions/cache/save@v4
+      if: steps.native.outputs.cache-hit != 'true'
+      with:
+        path: native-dist
+        key: ${{ steps.native.outputs.cache-primary-key }}

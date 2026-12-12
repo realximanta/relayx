@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "RelayX"
 include(":app")
+include(":tdlib")

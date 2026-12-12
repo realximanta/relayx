@@ -33,7 +33,6 @@ android {
     }
     packaging.jniLibs.keepDebugSymbols += "**/libtdjni.so"
     sourceSets["main"].apply {
-        java.srcDir(rootProject.file("native-dist/java"))
         jniLibs.srcDir(rootProject.file("native-dist/jniLibs"))
         assets.srcDir(rootProject.file("native-dist/assets"))
     }
@@ -68,7 +67,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
-    implementation("androidx.annotation:annotation:1.9.1")
+    implementation(project(":tdlib"))
     implementation("androidx.navigation:navigation-compose:2.8.9")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")

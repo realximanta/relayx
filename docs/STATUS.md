@@ -1,9 +1,14 @@
-# Project status
+# M1 — Android foundation
 
-M1 foundation implemented on feat/m1-foundation. Verification is pending. The home screen and diagnostics route are credential-free. Diagnostics queries the loaded TDLib for its version and source revision. Authentication starts at M2.
+The foundation is implemented on [PR #1](https://github.com/realximanta/relayx/pull/1). The home screen and library diagnostics work without credentials. Diagnostics calls TDLib for the loaded library version and commit. Authentication and messaging belong to M2 and M3.
 
-The upstream Gradle 8.10.2 wrapper JAR matches the published SHA-256 (2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046). The wrapper checks the official binary distribution SHA-256. The local build attempt stopped during distribution download with Network is unreachable. This environment lacks an Android SDK, NDK and emulator. No local Android test passes or device screenshot are claimed.
+| Verification | Observed result |
+| --- | --- |
+| Gradle | Verified the 8.10.2 distribution SHA-256 against Gradle's published value. Generated the wrapper using that distribution. Wrapper JAR SHA-256 is 2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046. The wrapper launched 8.10.2. |
+| Source generation | Generated the official Java API from the locked TDLib checkout. Compiled it with JDK 17 in the tdlib module. |
+| App lint and unit tests | Local lintDebug passed. Both JVM tests passed (2 executed, 0 failures). Debug instrumentation Kotlin compiled. These checks ran against the genuine bindings while the native build ran separately, with the native packaging prerequisite excluded. |
+| Dependency audit | OSV returned zero findings for 94 resolved release runtime Maven dependencies and both pinned source commits on December 12, 2026. |
+| Hosted setup | CI runs 48938673640 and 48938745585 exposed an unavailable sdkmanager and obsolete SDK tools package. The workflow now explicitly installs platform-tools. |
+| Native acceptance | Both ABI payloads, debug APK checksums, emulator test results and screenshot are pending. See the Android CI check and its verification artifact. A physical arm64 smoke test is still outstanding. |
 
-CI builds pinned TDLib and OpenSSL, checks both APK ABI payloads, runs lint, JVM and x86_64 emulator tests, captures the home screen and audits the resolved runtime dependencies against OSV. See the PR checks and verification artifact for results. Arm64 runtime testing remains a device acceptance item. The manual signed APK workflow retains the existing secret names, version checks and owner-operated release process.
-
-[CI run 48938673640](https://github.com/realximanta/relayx/actions/runs/48938673640) passed wrapper setup, then stopped at SDK setup because sdkmanager was absent from PATH. Added explicit Android SDK provisioning before the native build. Android tests executed in this run: 0.
+Package com.relayx.app, signing environment variables and owner-operated manual release workflow are preserved. Development version 0.1.0 remains a foundation build.
