@@ -36,7 +36,7 @@ class ConversationScreenTest {
         val a = LocalPort("A")
         val b = LocalPort("B")
         val port = mutableStateOf(a)
-        compose.setContent { MaterialTheme { ConversationScreen(port.value.accountId, port.value, 10, "Test", {}) } }
+        compose.setContent { MaterialTheme { ConversationScreen(port.value.accountId, port.value, 10, "Test", onBack = {}) } }
         compose.onNode(hasSetTextAction()).performTextInput("Only account A sees this")
         compose.onNodeWithText("Send").assertIsEnabled()
         compose.runOnIdle { port.value = b }
@@ -46,7 +46,7 @@ class ConversationScreenTest {
     }
     @Test fun missingRequiredSponsorDataDoesNotExposeTimelineOrSendActions() {
         val a = LocalPort("A", true)
-        compose.setContent { MaterialTheme { ConversationScreen(a.accountId, a, 10, "Test channel", {}) } }
+        compose.setContent { MaterialTheme { ConversationScreen(a.accountId, a, 10, "Test channel", onBack = {}) } }
         compose.onNodeWithText("Sponsored content is unavailable.", substring = true).assertExists()
         compose.onNodeWithText("Retry").assertHasClickAction()
         compose.onNodeWithText("Send").assertDoesNotExist()
