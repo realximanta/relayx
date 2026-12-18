@@ -1,0 +1,14 @@
+RelayX includes five unmodified Twemoji PNGs by Twitter, Inc. and other contributors.
+Twemoji v14.0.2, commit 7a3dad4a4da30497093dab22eafba135f02308e1
+https://github.com/twitter/twemoji/tree/7a3dad4a4da30497093dab22eafba135f02308e1/assets/72x72
+Graphics licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+The complete upstream graphics license is bundled as LICENSE-GRAPHICS.txt.
+RelayX does not include Twemoji code or Apple artwork.
+
+Upstream files and SHA-256:
+1f642.png c7a2c052f383509ac9ec9da7f34cccc4c1d35040799426588c54a0d83cd9628f
+2764.png   68da7c6dc7d9c0456174f2575abe8f8abd52cde7a4017700579519173a8a4a34
+1f44d.png  42b43325b3edacba2a0e72b742bdc6fc5e4bc2ad38adca271fcc6d8353639887
+1f389.png  7289a4aa98f9a81a1108f98abfcebd214dab96df64c8ea67ed6e83116a8e4ce8
+1f64f.png  697cae8fe5f354b203da580b96c35e11316f327d8beeeb7ee5fdc5322e67f9f4
