@@ -35,11 +35,13 @@ jobs:
           arch: x86_64
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb shell am start -W -n com.relayx.app/.MainActivity
-            adb shell uiautomator dump /sdcard/relayx-home.xml
-            adb shell cat /sdcard/relayx-home.xml | grep -F "Library diagnostics"
+            adb shell pm clear com.relayx.app
+            adb shell am start -W -n com.relayx.app/.MainActivity | grep -E '^Status: ok'
+            adb shell pidof com.relayx.app
             adb exec-out screencap -p > instrumentation-home.png
             ./gradlew --no-daemon :app:connectedDebugAndroidTest
+      - name: Verify executed synthetic emulator tests
+        run: python3 scripts/qa/verify_results.py device app/build/outputs/androidTest-results/connected
       - uses: actions/upload-artifact@v4
         if: always()
         with:
