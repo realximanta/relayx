@@ -22,7 +22,15 @@ final class MediaBounds {
         return file.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator);
     }
     static boolean readable(File root, File file) throws IOException {
-        return file.isFile() && (inside(new File(root, "media"), file) || inside(new File(root, "outbox"), file));
+        if (!file.isFile() || !inside(root, file)) return false;
+        File base = root.getCanonicalFile(), target = file.getCanonicalFile();
+        File media = new File(base, "media"), outbox = new File(base, "outbox");
+        if (media.equals(media.getCanonicalFile()) && inside(media, target)) return true;
+        // No preview of a receipt, draft marker, database, or non-payload outbox entry.
+        File folder = target.getParentFile();
+        if (folder == null || !outbox.equals(folder.getParentFile())) return false;
+        try { return account(folder.getName()).equals(folder.getName()); }
+        catch (IllegalArgumentException e) { return false; }
     }
     static long copy(InputStream in, OutputStream out, long limit, Tick tick) throws IOException {
         byte[] block = new byte[32768];

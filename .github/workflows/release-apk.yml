@@ -7,6 +7,7 @@ on:
         type: string
         required: true
 permissions:
+  actions: read
   contents: write
 concurrency:
   group: release-${{ inputs.tag }}
@@ -36,6 +37,10 @@ jobs:
         run: |
           git merge-base --is-ancestor HEAD origin/main
           test -f scripts/restore-native.sh || { echo "::error::Tag predates trusted native distribution"; exit 1; }
+      - name: Require passing release-candidate evidence before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/qa/verify_tag_checks.py "$(git rev-parse HEAD)"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

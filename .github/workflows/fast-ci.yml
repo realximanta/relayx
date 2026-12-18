@@ -24,6 +24,8 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - uses: ./.github/actions/tdlib
+      - name: Check verification guardrails
+        run: python3 -m unittest discover -s scripts/qa -v
       - name: Resolve dependency inventory
         id: inventory
         run: ./gradlew --no-daemon :app:writeAuditInventory
@@ -33,6 +35,8 @@ jobs:
       - name: Lint, JVM tests and debug APK
         if: "!cancelled() && steps.inventory.outcome == 'success'"
         run: ./gradlew --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+      - name: Require real passing test reports across milestones
+        run: python3 scripts/qa/verify_results.py jvm app/build/test-results/testDebugUnitTest
       - name: Check packaged native libraries
         if: "!cancelled() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''"
         run: python3 scripts/check-apk.py app/build/outputs/apk/debug/app-debug.apk

@@ -1,6 +1,8 @@
 package com.relayx.app.messaging
 
 import com.relayx.app.auth.AccountSessionPort
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.drinkless.tdlib.TdApi
 import org.junit.Assert.*
@@ -11,10 +13,12 @@ class MessageThreadTest {
         override val accountId = "test"
         var listen: ((TdApi.Object)->Unit)? = null
         val requests = mutableListOf<TdApi.Function<*>>()
+        var hold: ((TdApi.Function<*>) -> Boolean)? = null
+        var held: ((TdApi.Object) -> Unit)? = null
         var respond: (TdApi.Function<*>)->TdApi.Object = { TdApi.Ok() }
         override fun send(request: TdApi.Function<*>, receive: (TdApi.Object)->Unit) {
             requests += request
-            receive(respond(request))
+            if (hold?.invoke(request) == true) held = receive else receive(respond(request))
         }
         override fun observe(observer: (TdApi.Object)->Unit): AutoCloseable {
             listen = observer
@@ -139,5 +143,154 @@ class MessageThreadTest {
         } }
         try { thread.retry(1); fail("charged retry must be refused") } catch (_: MessageActionException) {}
         assertFalse(port.requests.any { it is TdApi.ResendMessages })
+    }
+
+    @Test fun liveWindowIsBoundedAndCanPageBackThenReturnToLatest() = runBlocking {
+        val port = Port()
+        val thread = MessageThread(port, 123, this)
+        port.respond = { req -> when (req) {
+            is TdApi.GetChat -> chat()
+            is TdApi.GetChatHistory -> when {
+                req.onlyLocal -> TdApi.Messages(0, emptyArray())
+                req.fromMessageId == 0L -> TdApi.Messages(1, arrayOf(msg(601)))
+                else -> TdApi.Messages(50, Array(50) { msg(req.fromMessageId - it) })
+            }
+            else -> TdApi.Ok()
+        } }
+        thread.open()
+        (1L..600L).forEach { port.listen!!(TdApi.UpdateNewMessage(msg(it))) }
+        assertEquals(300, thread.state.value.messages.size)
+        assertEquals(302L, thread.state.value.messages.first().id)
+        assertFalse(thread.awayFromLatest.value)
+        thread.older()
+        assertTrue(thread.awayFromLatest.value)
+        assertEquals(253L, thread.state.value.messages.first().id)
+        assertEquals(300, thread.state.value.messages.size)
+        port.listen!!(TdApi.UpdateNewMessage(msg(700)))
+        assertEquals(253L, thread.state.value.messages.first().id)
+        thread.latest()
+        assertFalse(thread.awayFromLatest.value)
+        assertEquals(listOf(601L), thread.state.value.messages.map { it.id })
+        thread.close()
+    }
+
+    @Test fun offlineCanContinueBrowsingEarlierCachedMessages() = runBlocking {
+        val port = Port()
+        val thread = MessageThread(port,123,this)
+        port.respond = { req -> when (req) {
+            is TdApi.GetChat -> chat()
+            is TdApi.GetChatHistory -> when {
+                !req.onlyLocal -> TdApi.Error(503, "unavailable")
+                req.fromMessageId == 0L -> TdApi.Messages(1, arrayOf(msg(50)))
+                else -> TdApi.Messages(1, arrayOf(msg(40)))
+            }
+            else -> TdApi.Ok()
+        } }
+        try { thread.open(); fail("expected network failure") } catch (_: MessageActionException) {}
+        try { thread.older(); fail("expected network failure") } catch (_: MessageActionException) {}
+        assertEquals(listOf(40L,50L), thread.state.value.messages.map { it.id })
+        assertEquals(listOf(0L,50L), port.requests.filterIsInstance<TdApi.GetChatHistory>().filter { it.onlyLocal }.map { it.fromMessageId })
+        assertFalse(thread.state.value.loading)
+        thread.close()
+    }
+
+    @Test fun closeCancelsStalledHistoryAndRejectsLateCallback() = runBlocking {
+        val port = Port()
+        val thread = MessageThread(port, 123, this)
+        port.hold = { it is TdApi.GetChatHistory && !it.onlyLocal }
+        port.respond = { req -> when (req) {
+            is TdApi.GetChat -> chat()
+            is TdApi.GetChatHistory -> TdApi.Messages(1, arrayOf(msg(10)))
+            else -> TdApi.Ok()
+        } }
+        val job = async(start = CoroutineStart.UNDISPATCHED) { thread.open() }
+        assertNotNull(port.held)
+        val oldCallback = port.listen!!
+        thread.close()
+        job.join()
+        assertTrue(job.isCancelled)
+        port.held!!(TdApi.Messages(1, arrayOf(msg(17))))
+        oldCallback(TdApi.UpdateNewMessage(msg(18)))
+        assertTrue(thread.state.value.messages.isEmpty())
+        assertFalse(thread.state.value.loading)
+        assertEquals(1, port.requests.filterIsInstance<TdApi.CloseChat>().size)
+    }
+
+    @Test fun overflowDiscardsStaleHistoryInsteadOfResurrectingDeletedRows() = runBlocking {
+        val port = Port()
+        val thread = MessageThread(port, 123, this)
+        port.respond = { req -> when (req) {
+            is TdApi.GetChat -> chat()
+            is TdApi.GetChatHistory -> if (req.onlyLocal) TdApi.Messages(0, emptyArray()) else {
+                port.listen!!(TdApi.UpdateDeleteMessages(123,longArrayOf(7),true,false))
+                (100L..250L).forEach { port.listen!!(TdApi.UpdateNewMessage(msg(it))) }
+                TdApi.Messages(1, arrayOf(msg(7)))
+            }
+            else -> TdApi.Ok()
+        } }
+        try { thread.open(); fail("expected safe retry") } catch (_: MessageActionException) {}
+        assertEquals((100L..250L).toList(), thread.state.value.messages.map { it.id })
+        assertFalse(thread.state.value.loading)
+        thread.close()
+    }
+
+    @Test fun knownOfflinePagesNeverSubmitNetworkHistoryAndReconnectUnblocksPaging() = runBlocking {
+        val port = Port()
+        val thread = MessageThread(port, 123, this, initiallyOffline = true)
+        port.respond = { req -> when (req) {
+            is TdApi.GetChat -> chat()
+            is TdApi.GetChatHistory -> if (req.fromMessageId == 0L) TdApi.Messages(1, arrayOf(msg(11)))
+                else TdApi.Messages(0, emptyArray())
+            else -> TdApi.Ok()
+        } }
+        thread.open(); thread.older()
+        assertTrue(port.requests.filterIsInstance<TdApi.GetChatHistory>().all { it.onlyLocal })
+        assertFalse(thread.state.value.hasOlder)
+        port.listen!!(TdApi.UpdateConnectionState(TdApi.ConnectionStateReady()))
+        assertTrue(thread.state.value.hasOlder)
+        thread.older()
+        assertTrue(port.requests.filterIsInstance<TdApi.GetChatHistory>().any { !it.onlyLocal })
+        thread.close()
+    }
+
+    @Test fun lossOfConnectionReleasesInFlightSyncForOfflinePaging() = runBlocking {
+        val port = Port()
+        val thread = MessageThread(port, 123, this)
+        port.hold = { it is TdApi.GetChatHistory && !it.onlyLocal }
+        port.respond = { req -> when (req) {
+            is TdApi.GetChat -> chat()
+            is TdApi.GetChatHistory -> TdApi.Messages(1, arrayOf(msg(if (req.fromMessageId == 0L) 12 else 8)))
+            else -> TdApi.Ok()
+        } }
+        val task = async(start = CoroutineStart.UNDISPATCHED) {
+            try { thread.open(); false } catch (_: MessageActionException) { true }
+        }
+        assertNotNull(port.held)
+        port.listen!!(TdApi.UpdateConnectionState(TdApi.ConnectionStateWaitingForNetwork()))
+        assertTrue(task.await())
+        thread.older()
+        port.held!!(TdApi.Messages(1, arrayOf(msg(993))))
+        assertEquals(listOf(8L,12L), thread.state.value.messages.map { it.id })
+        thread.close()
+    }
+
+    @Test fun sameChatIdAcrossPortsDoesNotShareOrRestoreAccountContent() = runBlocking {
+        val one = Port()
+        val two = Port()
+        listOf(one to "one", two to "two").forEach { (port, marker) ->
+            port.respond = { req -> when (req) {
+                is TdApi.GetChat -> chat()
+                is TdApi.GetChatHistory -> TdApi.Messages(1, arrayOf(msg(3, body = marker)))
+                else -> TdApi.Ok()
+            } }
+        }
+        val first = MessageThread(one,123,this); val second = MessageThread(two,123,this)
+        first.open(); second.open()
+        val stale = one.listen!!
+        first.close()
+        stale(TdApi.UpdateNewMessage(msg(4, body="stale")))
+        assertTrue(first.state.value.messages.isEmpty())
+        assertEquals("two", second.state.value.messages.single().text)
+        second.close()
     }
 }
