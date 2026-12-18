@@ -1,6 +1,6 @@
 package com.relayx.app.ui
 
-import androidx.compose.animation.AnimatedContent
+import com.relayx.app.ui.settings.PreferenceMotion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun AccountsPanel(manager: TelegramAccounts) {
     val state by manager.state.collectAsState()
+    val appearance by LocalAppearanceStore.current.settings.collectAsState()
     val active = state.accounts.firstOrNull { it.id == state.active }
     var menu by remember { mutableStateOf(false) }
     Text("Accounts", style = MaterialTheme.typography.headlineSmall)
@@ -40,18 +41,18 @@ internal fun AccountsPanel(manager: TelegramAccounts) {
         }
         Button(onClick = manager::add, enabled = state.configured) { Text("Add account") }
     }
-    AnimatedContent(targetState = active?.id, label = "account-switch") { id ->
+    PreferenceMotion(active?.id, appearance.reduceMotion) { id ->
         val account = state.accounts.firstOrNull { it.id == id }
         if (account == null) {
             Text("Connect your Telegram account to get started.")
         } else {
-            key(account.id) { AccountCard(account, state.countries, manager) }
+            key(account.id) { AccountCard(account, state.countries, manager, appearance.reduceMotion) }
         }
     }
 }
 
 @Composable
-private fun AccountCard(account: AuthView, countries: List<Country>, manager: TelegramAccounts) {
+private fun AccountCard(account: AuthView, countries: List<Country>, manager: TelegramAccounts, reduced: Boolean) {
     val id = account.id
     var clock by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(id) {
@@ -68,10 +69,12 @@ private fun AccountCard(account: AuthView, countries: List<Country>, manager: Te
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(account.title, style = MaterialTheme.typography.titleLarge)
             Text(account.connection, style = MaterialTheme.typography.labelMedium)
-            AnimatedVisibility(account.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (reduced) {
+                if (account.busy) Text("Working…")
+            } else AnimatedVisibility(account.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             account.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (retrySeconds > 0) Text("Retry in $retrySeconds seconds")
-            AnimatedContent(targetState = if (account.removing && account.step != AuthStep.CLOSED) AuthStep.REMOVING else account.step, label = "authorization-step") { step ->
+            PreferenceMotion(if (account.removing && account.step != AuthStep.CLOSED) AuthStep.REMOVING else account.step, reduced) { step ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     key(step) {
                         when (step) {
@@ -117,7 +120,7 @@ private fun AccountCard(account: AuthView, countries: List<Country>, manager: Te
                             }
                             AuthStep.READY -> {
                                 Text("Signed in", style = MaterialTheme.typography.headlineSmall)
-                                Text("Your Telegram session is restored from protected local storage. Messaging arrives in M3.")
+                                Text("Your Telegram session is restored from protected local storage.")
                             }
                             AuthStep.REMOVING -> {
                                 Text("Waiting for Telegram to close the session…")
