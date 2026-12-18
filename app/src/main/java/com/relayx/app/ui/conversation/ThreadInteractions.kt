@@ -8,6 +8,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.relayx.app.links.safebrowser.SafeLinks
+import com.relayx.app.links.safebrowser.messageLinks
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -71,6 +74,9 @@ internal fun FormattedBody(row: ThreadMessage) {
             }
         }
     })
+    val context = LocalContext.current
+    remember(value) { messageLinks(value).mapNotNull { raw -> SafeLinks.label(raw)?.let { raw to it } }.take(8) }
+        .forEach { (raw, label) -> TextButton(onClick = { SafeLinks.show(context, raw) }) { Text("Open: $label") } }
 }
 
 @Composable

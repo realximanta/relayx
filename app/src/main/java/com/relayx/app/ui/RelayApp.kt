@@ -19,6 +19,9 @@ import com.relayx.app.auth.TelegramAccounts
 import com.relayx.app.ui.chats.ChatIndexController
 import com.relayx.app.ui.chats.ChatIndexScreen
 import com.relayx.app.ui.settings.AppearanceSettingsScreen
+import com.relayx.app.profiles.ProfileScreen
+import com.relayx.app.tools.ActiveTelegramAlerts
+import com.relayx.app.tools.DeveloperToolsScreen
 import com.relayx.app.transport.LibraryInfo
 import com.relayx.app.transport.TelegramTransport
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +34,9 @@ internal fun RelayApp(transport: TelegramTransport, accounts: TelegramAccounts) 
     val accountState by accounts.state.collectAsState()
     val active = accountState.accounts.firstOrNull { it.id == accountState.active && it.step == AuthStep.READY && !it.removing }
     var openedThread by remember(active?.id) { mutableStateOf<InboxThread?>(null) }
+    val activePort = active?.id?.let(accounts::sessionPort)
+    if (activePort != null) key(activePort) { ActiveTelegramAlerts(activePort) }
+    var profileChat by remember(active?.id) { mutableStateOf<Long?>(null) }
     val appearance by LocalAppearanceStore.current.settings.collectAsState()
     Scaffold { insets ->
         NavHost(nav, startDestination = "home", modifier = Modifier.padding(insets),
@@ -46,6 +52,10 @@ internal fun RelayApp(transport: TelegramTransport, accounts: TelegramAccounts) 
                         onClick = { openedThread = null; nav.navigate("inbox") { launchSingleTop = true } },
                         enabled = active != null
                     ) { Text(stringResource(R.string.relay_open_inbox)) }
+                    if (activePort != null) {
+                        OutlinedButton(onClick = { profileChat = null; nav.navigate("profile") }) { Text("My profile") }
+                        OutlinedButton(onClick = { nav.navigate("developer-tools") }) { Text("Developer tools") }
+                    }
                     OutlinedButton(onClick = { nav.navigate("appearance") { launchSingleTop = true } }) { Text("Appearance") }
                     Button(onClick = { nav.navigate("diagnostics") { launchSingleTop = true } }) {
                         Text(stringResource(R.string.diagnostics))
@@ -91,11 +101,24 @@ internal fun RelayApp(transport: TelegramTransport, accounts: TelegramAccounts) 
                         TextButton(onClick = { openedThread = null; nav.popBackStack() }) { Text(stringResource(R.string.back)) }
                     }
                 } else {
-                    ConversationScreen(selected.accountId, port, selected.chatId, selected.title) {
+                    ConversationScreen(selected.accountId, port, selected.chatId, selected.title,
+                        onProfile = { profileChat = selected.chatId; nav.navigate("profile") }) {
                         openedThread = null
                         nav.popBackStack()
                     }
                 }
+            }
+            composable("profile") {
+                if (activePort != null) key(activePort, profileChat) {
+                    ProfileScreen(activePort, profileChat, onOpenChat = { id, title ->
+                        openedThread = InboxThread(activePort.accountId, id, title)
+                        nav.navigate("conversation") { popUpTo("profile") { inclusive = true }; launchSingleTop = true }
+                    }, onBack = { nav.popBackStack() })
+                } else Page { TextButton(onClick = { nav.popBackStack() }) { Text("Back") } }
+            }
+            composable("developer-tools") {
+                if (activePort != null) DeveloperToolsScreen(activePort) { nav.popBackStack() }
+                else Page { TextButton(onClick = { nav.popBackStack() }) { Text("Back") } }
             }
             composable("appearance") { AppearanceSettingsScreen(active?.id) { nav.popBackStack() } }
             composable("diagnostics") {

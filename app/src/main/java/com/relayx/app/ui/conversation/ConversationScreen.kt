@@ -29,9 +29,9 @@ import java.time.format.FormatStyle
 
 /** Never use rememberSaveable for message bodies, drafts, search terms or account data. */
 @Composable
-internal fun ConversationScreen(accountId: String, port: AccountSessionPort, chatId: Long, title: String, onBack: () -> Unit) {
+internal fun ConversationScreen(accountId: String, port: AccountSessionPort, chatId: Long, title: String, onProfile: (() -> Unit)? = null, onBack: () -> Unit) {
     if (accountId != port.accountId) return
-    key(accountId, port, chatId) { ThreadBody(port, chatId, title, onBack) }
+    key(accountId, port, chatId) { ThreadBody(port, chatId, title, onProfile, onBack) }
 }
 
 internal suspend fun safelyThread(onError: (String) -> Unit, work: suspend () -> Unit): Boolean =
@@ -40,7 +40,7 @@ internal suspend fun safelyThread(onError: (String) -> Unit, work: suspend () ->
     catch (_: Exception) { onError("The request could not be completed. Check your connection and try again."); false }
 
 @Composable
-private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, onBack: () -> Unit) {
+private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, onProfile: (() -> Unit)?, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var attempt by remember { mutableIntStateOf(0) }
     val thread = remember(attempt) { MessageThread(port, chatId, scope) }
@@ -126,8 +126,12 @@ private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, on
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("Back") }
-            Text(title.ifBlank { "Conversation" }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge)
+            if (onProfile == null) {
+                Text(title.ifBlank { "Conversation" }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleLarge)
+            } else TextButton(onClick = onProfile, modifier = Modifier.weight(1f)) {
+                Text(title.ifBlank { "Conversation" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             TextButton(onClick = { wallpaper = true }) { Text("Wallpaper") }
             if (sponsor is SponsorGate.Ready) TextButton(onClick = { search = !search }) {
                 Text(if (search) "Close search" else "Search")

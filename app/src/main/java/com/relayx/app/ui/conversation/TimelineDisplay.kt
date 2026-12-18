@@ -1,6 +1,7 @@
 package com.relayx.app.ui
 
 import com.relayx.app.auth.AccountSessionPort
+import com.relayx.app.links.safebrowser.SafeLinks
 import com.relayx.app.messaging.ThreadMessage
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.drinkless.tdlib.TdApi
@@ -34,7 +35,7 @@ internal suspend fun loadSponsorGate(port: AccountSessionPort, chat: TdApi.Chat)
     if (ads.any { ad ->
             ad.content !is TdApi.MessageText || ad.sponsor.photo != null ||
                 (ad.content as TdApi.MessageText).linkPreview != null ||
-                ad.backgroundCustomEmojiId != 0L || !isAllowedSponsorLink(ad.sponsor.url)
+                ad.backgroundCustomEmojiId != 0L || !isAllowedSponsorLink(ad.sponsor.url) || SafeLinks.label(ad.sponsor.url) == null
         }) {
         return SponsorGate.Blocked("This chat has a sponsored format this version can’t display. Use the official Telegram app to view it.")
     }
