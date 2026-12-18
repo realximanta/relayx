@@ -13,7 +13,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.repository == 'realximanta/relayx'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       RELEASE_TAG: ${{ inputs.tag }}
     steps:
@@ -29,6 +31,11 @@ jobs:
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
+          fetch-depth: 0
+      - name: Require reviewed tag with trusted native retrieval
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          test -f scripts/restore-native.sh || { echo "::error::Tag predates trusted native distribution"; exit 1; }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -63,6 +70,8 @@ jobs:
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          python3 scripts/check-apk.py "$APK"
+          "$TOOLS/zipalign" -c -P 16 -v 4 "$APK"
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
           "$TOOLS/aapt" dump badging "$APK" | grep -F "versionName='${RELEASE_TAG#v}'"
           "$TOOLS/aapt" dump badging "$APK" | grep -F "name='com.relayx.app'"

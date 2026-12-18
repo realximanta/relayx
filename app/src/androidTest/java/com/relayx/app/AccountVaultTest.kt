@@ -33,8 +33,25 @@ class AccountVaultTest {
             assertEquals(ids[1], vault.active())
         } finally {
             keys.forEach { it.fill(0) }
-            ids.forEach { vault.removeClosed(it) }
+            ids.filter { id -> vault.accounts().any { it.id == id } }.forEach { id ->
+                vault.markRemoving(id, true); vault.markClosed(id); vault.removeClosed(id)
+            }
         }
+    }
+
+    @Test fun cleanupRequiresPersistedClosureAndInitializationMarkerSurvivesRecreation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val vault = AccountVault(context)
+        val id = vault.create()
+        try {
+            assertFalse(vault.mayHaveSession(id))
+            vault.markInitializationStarted(id)
+            assertTrue(AccountVault(context).mayHaveSession(id))
+            assertTrue(runCatching { vault.removeClosed(id) }.isFailure)
+            vault.markRemoving(id, true)
+            assertTrue(runCatching { vault.removeClosed(id) }.isFailure)
+            assertTrue(vault.accounts().any { it.id == id })
+        } finally { vault.markRemoving(id, true); vault.markClosed(id); vault.removeClosed(id) }
     }
 
     @Test fun lostEnvelopeDoesNotRekeyExistingDatabase() {
@@ -47,6 +64,6 @@ class AccountVaultTest {
             assertTrue(File(vault.directory(id), "database-key").delete())
             val result = runCatching { vault.databaseKey(id) }
             assertTrue(result.isFailure)
-        } finally { vault.removeClosed(id) }
+        } finally { vault.markRemoving(id, true); vault.markClosed(id); vault.removeClosed(id) }
     }
 }

@@ -1,5 +1,5 @@
-name: Build pinned Android TDLib
-description: Generate Java and both JNI libraries from matching source
+name: Restore trusted Android TDLib
+description: Download attested content-addressed native bundle; never compile
 runs:
   using: composite
   steps:
@@ -7,25 +7,10 @@ runs:
       with:
         packages: platform-tools
     - shell: bash
-      run: |
-        source scripts/native.lock
-        sdkmanager 'platforms;android-35' 'build-tools;35.0.0' "ndk;$NDK" "cmake;$CMAKE"
-    - uses: actions/cache/restore@v4
-      id: native
-      with:
-        path: native-dist
-        key: tdlib-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/native.lock', 'scripts/build-tdlib.sh', '.github/actions/tdlib/action.yml') }}
+      run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
     - shell: bash
-      if: steps.native.outputs.cache-hit != 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
-        sudo apt-get update -q
-        sudo apt-get install -y gperf php-cli libssl-dev zlib1g-dev
-        scripts/build-tdlib.sh
-    - shell: bash
-      working-directory: native-dist
-      run: sha256sum --check SHA256SUMS
-    - uses: actions/cache/save@v4
-      if: steps.native.outputs.cache-hit != 'true'
-      with:
-        path: native-dist
-        key: ${{ steps.native.outputs.cache-primary-key }}
+        set -euo pipefail
+        bash scripts/restore-native.sh

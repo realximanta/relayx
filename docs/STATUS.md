@@ -1,4 +1,29 @@
-# M2 — Telegram authentication and accounts (under review)
+# M2 hotfix — authentication cancellation and CI optimization (pending verification)
+
+Base main: ccfe8b77ea6e705ca4fb1c51f9affcbd97fe682c (M2 merged).
+
+## Observed baseline
+
+[Run 48968584730](https://github.com/realximanta/relayx/actions/runs/48968584730): lint, JVM tests, APK assembly and packaged native checks passed; emulator instrumentation failed in uninitializedNativeClientCanBeCancelledWithoutCredentials (AssertionError). The dependency audit was skipped. Logs show cache miss at 11:27:26 UTC and native checksum step at 11:58:42 UTC, about 31m 16s of native setup/build. Owner-reported job duration 37m 50s; run API wall time 38m 10s (includes setup/teardown). The old artifact contains verification reports, not reusable native binaries.
+
+## Hotfix
+
+Fresh uninitialized cancellation uses Close and validates Ok plus the matching Closed update. Existing or potentially initialized accounts wait for native initialization and use LogOut; initialization failure closes without deleting stored data. A persisted initialization marker and two-phase confirmed-removal guard prevent accidental cleanup when a client closes unexpectedly. Native and JVM regression tests retain the original cancellation assertions and add response checking, cleanup and phase coverage.
+
+## CI architecture
+
+Fast CI replaces Android CI; no native compilation or emulator. A separate Native dependencies workflow publishes a durable content-addressed native-only Git branch bundle with matching Java/JNI, licenses, toolchain/source information, manifest and GitHub artifact attestation. Consumers fail quickly if missing/untrusted. Manual Android instrumentation and signed release publishing reuse the same verified native package. Owner-only bootstrap ref is pinned to 90f87d1dbcf750a826857afe669f6b8d92a99c04 and documented in SETUP.md.
+
+## Verification
+
+Initial native publication attempt [48982252481](https://github.com/realximanta/relayx/actions/runs/48982252481) failed in 10 seconds: GHCR denied workflow credentials before compilation. Distribution changed to durable native-only orphan Git branches, with no registry permissions required. No native compilation occurred in that attempt. A subsequent branch-based bootstrap was superseded to correct workflow expression syntax; the native concurrency group cancels the superseded build. Fast CI runs 48982298867 and 48982412310 failed early before the corrected trusted bundle was available; those runs are not successful performance benchmarks.
+
+
+Source changes and tests are authored, not yet executed. New native package publication, Fast CI duration, native reuse, corrected emulator test and dependency audit remain to be verified. Manual dispatch requires the workflow to exist on the default branch and owner-operated Actions access. No merge, release tags or app APK publication authorized or performed. M3 has not started.
+
+---
+
+# M2 — Telegram authentication and accounts (merged; historical implementation report)
 
 Implementation uses the existing pinned TDLib Java/JNI integration. Owner-provided build credentials are required to initiate Telegram login; CI remains credential-free. No account login was performed by the developer.
 

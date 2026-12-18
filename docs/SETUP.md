@@ -27,18 +27,35 @@ Create these four repository Actions secrets:
 
 Clear clipboard after adding the Base64 value: Set-Clipboard -Value ''. Never commit the keystore or Base64 file.
 
-## 3. Local development
+## 3. Local development and CI
 
-Use JDK 17 and the committed Gradle 8.10.2 wrapper. Build the native inputs on Ubuntu x86_64 (on Windows use WSL2 with a Linux SDK and JDK). Install a C++ compiler, make, gperf, PHP CLI, Perl, libssl-dev, zlib1g-dev, Git and Android SDK command-line tools. From the repository root:
+Use JDK 17, Android SDK platform 35, build-tools 35.0.0 and the committed Gradle 8.10.2 wrapper. Native dependencies are published as a native archive in the same repository at refs/heads/native-bundles/<content-sha256> under a SHA-256 content version, calculated by scripts/native-id.sh from native.lock, the source build script, identity and verification scripts and the native build workflow. Application Kotlin/UI changes do not change it. No Git tag or app release is created by native publication.
 
-    export ANDROID_HOME=/absolute/path/to/linux/android-sdk
-    source scripts/native.lock
-    sdkmanager 'platforms;android-35' 'build-tools;35.0.0' "ndk;$NDK" "cmake;$CMAKE"
-    scripts/build-tdlib.sh
-    ./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
-    ./gradlew :app:connectedDebugAndroidTest
+### Native retrieval (Linux/WSL)
 
-Use an API 26+ arm64-v8a or x86_64 device for instrumentation. For Android Studio on Windows copy the complete generated native-dist directory to the Windows checkout, install SDK platform 35 and run .\gradlew.bat there. Rebuild native-dist whenever the native lock or script changes. Output includes the Java API, JNI binaries, third-party license notices and SHA-256 manifest. Open Library diagnostics to read the version and source revision directly from the packaged native library. No credentials are needed in M1.
+Install Git and a current GitHub CLI with attestation verification support. Authenticate with a GitHub token, without committing it. From the repository root:
+
+    export GH_TOKEN="$(gh auth token)"
+    bash scripts/restore-native.sh
+    ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:writeAuditInventory
+    python3 scripts/audit.py app/build/audit/runtime.tsv
+
+The restore script downloads the exact native archive version, verifies GitHub-hosted build provenance from the repository's native-build workflow, checks the pinned input manifest, per-file SHA-256, ELF machine type and 16 KiB LOAD alignment. It refuses missing/mismatched/untrusted bundles. For Android Studio on Windows copy the complete verified native-dist directory from WSL to the checkout and use gradlew.bat. Never download random TDLib binaries. Each version is a separate orphan branch containing a split archive (40 MiB parts) and metadata, retained independently of Actions artifact/cache expiry. Keep required refs; never force-push or delete them. Public repository reads also work for fork PRs.
+
+### Actions workflows
+
+| Workflow | Trigger | Purpose |
+| --- | --- | --- |
+| Fast CI | main pushes, PRs | lint, JVM tests, debug APK, native payload and dependency audit; 15-minute cap |
+| Native dependencies | manual or native input changes on main | build pinned official sources for both ABIs; attestation + durable native-only Git branch; 90-minute cap |
+| Android instrumentation | manual only | complete emulator suite and screenshot/XML; 20-minute cap |
+| Build signed release APK | manual on main | existing reviewed version release only; 20-minute cap |
+
+First-time bootstrap: the owner-pushed fix/m2-auth-ci-optimization branch can publish the initial attested native bundle on its native-input push, because the workflow is not on main yet. No PR event or fork can publish trusted artifacts. Fast CI may fail quickly before the first publication completes; rerun the failed job once the native package is available. The verifier pins the bootstrap ref to the immutable native publication source commit 90f87d1dbcf750a826857afe669f6b8d92a99c04; later changes to that branch cannot satisfy this exception. Remove the exception when a replacement native version is published from main. Publication requires the repository's workflow token to have contents:write. If the bundle is missing after bootstrap, run Native dependencies from reviewed main; ordinary CI must not compile it.
+
+After the workflow is registered on the default branch, select Actions > Android instrumentation > Run workflow and choose the reviewed candidate branch. Run only once per meaningful milestone or runtime fix, not on every commit. Download instrumentation-verification and inspect screenshots and all XML. Native-build reports and Fast CI reports are separate; emulator failures cannot suppress the dependency audit. The GitHub connector cannot dispatch new workflows directly.
+
+Native development only: Ubuntu x86_64 with Android SDK/NDK and CMake from scripts/native.lock, JDK 17, Ninja, gperf, PHP CLI, Perl, libssl-dev and zlib1g-dev. Run scripts/build-tdlib.sh only when intentionally producing native inputs; publish via the trusted Native dependencies workflow. For release builds always retrieve a verified package, not an unverified local build.
 
 ## 4. Manual release
 

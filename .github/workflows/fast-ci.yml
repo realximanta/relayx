@@ -1,0 +1,48 @@
+name: Fast CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: fast-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - uses: ./.github/actions/tdlib
+      - name: Resolve dependency inventory
+        id: inventory
+        run: ./gradlew --no-daemon :app:writeAuditInventory
+      - name: Audit resolved runtime and native dependencies
+        if: steps.inventory.outcome == 'success'
+        run: python3 scripts/audit.py app/build/audit/runtime.tsv
+      - name: Lint, JVM tests and debug APK
+        if: "!cancelled() && steps.inventory.outcome == 'success'"
+        run: ./gradlew --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+      - name: Check packaged native libraries
+        if: "!cancelled() && hashFiles('app/build/outputs/apk/debug/app-debug.apk') != ''"
+        run: python3 scripts/check-apk.py app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fast-verification
+          path: |
+            native-dist/SHA256SUMS
+            native-dist/NATIVE-INPUTS
+            app/build/reports/
+            app/build/test-results/
+            app/build/audit/

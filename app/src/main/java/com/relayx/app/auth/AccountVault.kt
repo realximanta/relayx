@@ -31,7 +31,15 @@ internal class AccountVault(context: Context) {
     fun markRemoving(id: String, removing: Boolean) {
         check(prefs.edit().putBoolean("remove.$id", removing).commit())
     }
-    fun markClosed(id: String) { check(prefs.edit().putBoolean("closed.$id", true).commit()) }
+    fun mayHaveSession(id: String): Boolean = prefs.getBoolean("initialized.$id", false) ||
+        File(directory(id), "db").exists() || File(directory(id), "media").exists()
+    fun markInitializationStarted(id: String) {
+        check(prefs.edit().putBoolean("initialized.$id", true).commit())
+    }
+    fun markClosed(id: String) {
+        check(prefs.getBoolean("remove.$id", false))
+        check(prefs.edit().putBoolean("closed.$id", true).commit())
+    }
     fun directory(id: String): File {
         require(UUID.fromString(id).toString() == id)
         return File(root, id)
@@ -82,11 +90,12 @@ internal class AccountVault(context: Context) {
 
     /** Only call after the matching TDLib client reports Closed. */
     fun removeClosed(id: String) {
+        check(prefs.getBoolean("closed.$id", false))
         val dir = directory(id)
         val store = keys
         if (store.containsAlias(alias(id))) store.deleteEntry(alias(id))
         check(!dir.exists() || dir.deleteRecursively())
         check(prefs.edit().putStringSet("ids", accounts().map { it.id }.toSet() - id)
-            .remove("remove.$id").remove("closed.$id").apply { if (active() == id) remove("active") }.commit())
+            .remove("remove.$id").remove("closed.$id").remove("initialized.$id").apply { if (active() == id) remove("active") }.commit())
     }
 }

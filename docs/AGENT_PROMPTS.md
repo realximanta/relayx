@@ -1,6 +1,6 @@
 # Prompts for Codex, Claude and other agents
 
-Use one milestone per session, after the preceding PR is reviewed and merged. Prepend the common instruction:
+Use one milestone per session, after the preceding PR is reviewed and merged. Follow the optimized CI policy in AGENTS.md: ordinary changes use Fast CI; native builds occur only for changed native inputs or deliberate package bootstrap; manually dispatch instrumentation once per relevant acceptance gate. Never repeatedly poll running jobs or rebuild native dependencies for Kotlin/UI changes. Missing trusted artifact is a blocker, not a reason to compile in Fast CI. Prepend the common instruction:
 
 > Work in https://github.com/realximanta/relayx. Fetch current main and read AGENTS.md, README.md, docs/ROADMAP.md, docs/SETUP.md and docs/STATUS.md. Implement the requested milestone on a new feature branch, test it, push commits and open a PR. Report actual test counts, CI logs, screenshots and limitations. Never expose secrets, fabricate features or publish releases. Keep package and signing contract. Update STATUS.md and documentation.
 

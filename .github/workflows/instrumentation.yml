@@ -1,31 +1,29 @@
-name: Android CI
+name: Android instrumentation
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: android-${{ github.ref }}
+  group: instrumentation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  verify:
+  instrumentation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 300
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
       - uses: ./.github/actions/tdlib
-        env:
-          NATIVE_JOBS: 4
-      - run: ./gradlew --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:writeAuditInventory
-      - name: Check packaged native libraries
-        run: |
-          python3 scripts/check-apk.py app/build/outputs/apk/debug/app-debug.apk
+      - run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - run: python3 scripts/check-apk.py app/build/outputs/apk/debug/app-debug.apk
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -40,18 +38,14 @@ jobs:
             adb shell am start -W -n com.relayx.app/.MainActivity
             adb shell uiautomator dump /sdcard/relayx-home.xml
             adb shell cat /sdcard/relayx-home.xml | grep -F "Library diagnostics"
-            adb exec-out screencap -p > foundation-home.png
+            adb exec-out screencap -p > instrumentation-home.png
             ./gradlew --no-daemon :app:connectedDebugAndroidTest
-      - name: Audit resolved runtime and native dependencies
-        run: python3 scripts/audit.py app/build/audit/runtime.tsv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verification
+          name: instrumentation-verification
           path: |
             native-dist/SHA256SUMS
-            foundation-home.png
+            instrumentation-home.png
             app/build/reports/
-            app/build/test-results/
             app/build/outputs/androidTest-results/
-            app/build/audit/

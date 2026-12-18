@@ -87,3 +87,16 @@ internal fun authError(view: AuthView, code: Int, message: String, now: Long): A
 /** Responses from superseded clients or cancelled login requests cannot update the current UI. */
 internal fun acceptAuthResponse(current: Boolean, removing: Boolean, initialization: Boolean): Boolean =
     current && (!removing || initialization)
+
+internal enum class RemovalMode { WAIT, CLOSE_FRESH, LOG_OUT }
+
+/** Never locally close-and-delete a session which may contain restored authorization. */
+internal fun removalMode(initialized: Boolean, safeLocalClose: Boolean, paramsSent: Boolean): RemovalMode =
+    when {
+        initialized -> RemovalMode.LOG_OUT
+        safeLocalClose && !paramsSent -> RemovalMode.CLOSE_FRESH
+        else -> RemovalMode.WAIT
+    }
+
+internal fun canCleanup(removing: Boolean, accepted: Boolean, closed: Boolean): Boolean =
+    removing && accepted && closed
