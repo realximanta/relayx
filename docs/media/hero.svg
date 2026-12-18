@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="472" viewBox="0 0 1280 472" role="img" aria-labelledby="title desc">
+<title id="title">RelayX · An independent Android client for Telegram</title>
+<desc id="desc">RelayX in bold ivory lettering beside a three-dimensional routing diagram. Three separate signal paths cross a stack of green circuit plates without touching.</desc>
+<defs>
+  <linearGradient id="back" x2="1" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#091714"/><stop offset=".55" stop-color="#071311"/><stop offset="1" stop-color="#0c2822"/></linearGradient>
+  <linearGradient id="face" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#103c35"/><stop offset="1" stop-color="#205c4c"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#153c33"/><stop offset=".55" stop-color="#2b584a"/><stop offset="1" stop-color="#0a231d"/></linearGradient>
+  <pattern id="mesh" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="#79a693" opacity=".3"/></pattern>
+  <clipPath id="canvas"><rect width="1280" height="472" rx="18"/></clipPath>
+</defs>
+<g clip-path="url(#canvas)">
+<rect width="1280" height="472" fill="url(#back)"/>
+<rect x="653" width="627" height="472" fill="url(#mesh)"/>
+<path d="M64 50H1216M64 413H1216" stroke="#345047" stroke-width="1"/>
+<g fill="none" stroke="#638478"><path d="M61 50h6m-3-3v6M1213 50h6m-3-3v6M61 413h6m-3-3v6M1213 413h6m-3-3v6"/></g>
+<g font-family="monospace" font-size="13" letter-spacing="2.2"><text x="75" y="34" fill="#8eaea0">RELAYX  /  ANDROID</text><text x="1206" y="34" text-anchor="end" fill="#8eaea0">FIELD GUIDE   //   01</text></g>
+<path d="M84 65v14m7-14v9m7-9v14" stroke="#42f4c2" stroke-width="3"/>
+<g font-family="sans-serif"><text x="67" y="233" font-weight="bold" font-size="150" letter-spacing="-8.5" fill="#eef9f3">Relay<tspan fill="#42f4c2">X</tspan></text>
+<text x="77" y="310" font-weight="normal" font-size="30" letter-spacing="-.6" fill="#c3dace">An independent Android client</text>
+<text x="77" y="349" font-weight="normal" font-size="30" letter-spacing="-.6" fill="#c3dace">for Telegram.</text></g>
+<g font-family="monospace" font-size="13" letter-spacing="1.5"><text x="76" y="444" fill="#a4c1b4">KOTLIN   /   COMPOSE   /   TDLIB</text><text x="1206" y="444" text-anchor="end" fill="#9ab5a9">DEVELOPMENT PREVIEW</text></g>
+<path d="M897.82,203.00 L917.42,203.00 L1171.52,299.80 L1175.30,321.40 L1023.33,388.20 L1004.78,388.60 L743.33,289.00 L740.39,272.20 Z" fill="#071b16" stroke="#2b574b" stroke-width="1.4"/>
+<path d="M1023.3,378.2 L1004.8,378.6 L1004.8,388.6 L1023.3,388.2Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M1004.8,378.6 L743.3,279.0 L743.3,289.0 L1004.8,388.6Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M743.3,279.0 L740.4,262.2 L740.4,272.2 L743.3,289.0Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M1175.3,311.4 L1023.3,378.2 L1023.3,388.2 L1175.3,321.4Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M897.82,193.00 L917.42,193.00 L1171.52,289.80 L1175.30,311.40 L1023.33,378.20 L1004.78,378.60 L743.33,279.00 L740.39,262.20 Z" fill="#13372e" stroke="#39735b" stroke-width="1.6"/>
+<path d="M898.14,199.99 L916.20,200.15 L1155.06,291.14 L1159.59,311.02 L1022.82,371.14 L1005.75,371.35 L759.98,277.73 L756.45,262.27 Z" fill="none" stroke="#67977d" stroke-width=".7" opacity=".65"/>
+<path d="M785.54,257.00 L826.49,272.60 L853.16,273.80 L889.91,287.80 L926.10,287.40 L971.25,304.60 L1017.24,304.20 L1058.19,319.80" fill="none" stroke="#5c9b78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1058.19" cy="319.80" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M776.44,261.00 L817.39,276.60 L849.31,279.80 L886.06,293.80 L923.16,293.00 L968.31,310.20 L1016.26,309.80 L1050.91,323.00" fill="none" stroke="#80c6a0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1050.91" cy="323.00" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M767.34,265.00 L808.29,280.60 L845.46,285.80 L882.21,299.80 L920.22,298.60 L965.37,315.80 L1015.28,315.40 L1043.63,326.20" fill="none" stroke="#42f4c2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1043.63" cy="326.20" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M839.93,320.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M850.43,324.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M860.93,328.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M871.43,332.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M881.93,336.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M892.43,340.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<ellipse cx="908.95" cy="206.20" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="1142.05" cy="295.00" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="771.33" cy="271.00" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="1012.97" cy="363.80" rx="2.2" ry="1.23" fill="#98bca7"/>
+<path d="M897.82,154.00 L917.42,154.00 L1171.52,250.80 L1175.30,272.40 L1023.33,339.20 L1004.78,339.60 L743.33,240.00 L740.39,223.20 Z" fill="#071b16" stroke="#2b574b" stroke-width="1.4"/>
+<path d="M1023.3,329.2 L1004.8,329.6 L1004.8,339.6 L1023.3,339.2Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M1004.8,329.6 L743.3,230.0 L743.3,240.0 L1004.8,339.6Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M743.3,230.0 L740.4,213.2 L740.4,223.2 L743.3,240.0Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M1175.3,262.4 L1023.3,329.2 L1023.3,339.2 L1175.3,272.4Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M897.82,144.00 L917.42,144.00 L1171.52,240.80 L1175.30,262.40 L1023.33,329.20 L1004.78,329.60 L743.33,230.00 L740.39,213.20 Z" fill="#17483b" stroke="#4c8c74" stroke-width="1.6"/>
+<path d="M898.14,150.99 L916.20,151.15 L1155.06,242.14 L1159.59,262.02 L1022.82,322.14 L1005.75,322.35 L759.98,228.73 L756.45,213.27 Z" fill="none" stroke="#67977d" stroke-width=".7" opacity=".65"/>
+<path d="M785.54,208.00 L826.49,223.60 L853.16,224.80 L889.91,238.80 L926.10,238.40 L971.25,255.60 L1017.24,255.20 L1058.19,270.80" fill="none" stroke="#5c9b78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1058.19" cy="270.80" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M776.44,212.00 L817.39,227.60 L849.31,230.80 L886.06,244.80 L923.16,244.00 L968.31,261.20 L1016.26,260.80 L1050.91,274.00" fill="none" stroke="#80c6a0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1050.91" cy="274.00" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M767.34,216.00 L808.29,231.60 L845.46,236.80 L882.21,250.80 L920.22,249.60 L965.37,266.80 L1015.28,266.40 L1043.63,277.20" fill="none" stroke="#42f4c2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1043.63" cy="277.20" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M839.93,271.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M850.43,275.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M860.93,279.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M871.43,283.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M881.93,287.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M892.43,291.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<ellipse cx="908.95" cy="157.20" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="1142.05" cy="246.00" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="771.33" cy="222.00" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="1012.97" cy="314.80" rx="2.2" ry="1.23" fill="#98bca7"/>
+<path d="M897.82,105.00 L917.42,105.00 L1171.52,201.80 L1175.30,223.40 L1023.33,290.20 L1004.78,290.60 L743.33,191.00 L740.39,174.20 Z" fill="#071b16" stroke="#2b574b" stroke-width="1.4"/>
+<path d="M1023.3,280.2 L1004.8,280.6 L1004.8,290.6 L1023.3,290.2Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M1004.8,280.6 L743.3,181.0 L743.3,191.0 L1004.8,290.6Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M743.3,181.0 L740.4,164.2 L740.4,174.2 L743.3,191.0Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M1175.3,213.4 L1023.3,280.2 L1023.3,290.2 L1175.3,223.4Z" fill="url(#edge)" stroke="#2b574b" stroke-width="1"/>
+<path d="M897.82,95.00 L917.42,95.00 L1171.52,191.80 L1175.30,213.40 L1023.33,280.20 L1004.78,280.60 L743.33,181.00 L740.39,164.20 Z" fill="url(#face)" stroke="#94c5ab" stroke-width="1.6"/>
+<path d="M898.14,101.99 L916.20,102.15 L1155.06,193.14 L1159.59,213.02 L1022.82,273.14 L1005.75,273.35 L759.98,179.73 L756.45,164.27 Z" fill="none" stroke="#67977d" stroke-width=".7" opacity=".65"/>
+<path d="M785.54,159.00 L826.49,174.60 L853.16,175.80 L889.91,189.80 L926.10,189.40 L971.25,206.60 L1017.24,206.20 L1058.19,221.80" fill="none" stroke="#5c9b78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1058.19" cy="221.80" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M776.44,163.00 L817.39,178.60 L849.31,181.80 L886.06,195.80 L923.16,195.00 L968.31,212.20 L1016.26,211.80 L1050.91,225.00" fill="none" stroke="#80c6a0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1050.91" cy="225.00" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M767.34,167.00 L808.29,182.60 L845.46,187.80 L882.21,201.80 L920.22,200.60 L965.37,217.80 L1015.28,217.40 L1043.63,228.20" fill="none" stroke="#42f4c2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="1043.63" cy="228.20" rx="3" ry="1.68" fill="#adebc6"/>
+<path d="M839.93,222.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M850.43,226.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M860.93,230.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M871.43,234.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M881.93,238.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<path d="M892.43,242.80l5,1.9" stroke="#72dcae" stroke-width="1.4"/>
+<ellipse cx="908.95" cy="108.20" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="1142.05" cy="197.00" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="771.33" cy="173.00" rx="2.2" ry="1.23" fill="#98bca7"/>
+<ellipse cx="1012.97" cy="265.80" rx="2.2" ry="1.23" fill="#98bca7"/>
+<path d="M891.31,119.40 L940.66,138.20 L971.25,139.40 L1003.80,151.80" fill="none" stroke="#61977d" stroke-width="1.7"/>
+<path d="M883.12,123.00 L936.67,143.40 L967.26,144.60 L995.61,155.40" fill="none" stroke="#61977d" stroke-width="1.7"/>
+<path d="M874.93,126.60 L932.68,148.60 L963.27,149.80 L987.42,159.00" fill="none" stroke="#61977d" stroke-width="1.7"/>
+<path d="M866.74,130.20 L928.69,153.80 L959.28,155.00 L979.23,162.60" fill="none" stroke="#61977d" stroke-width="1.7"/>
+<path d="M1004.50,144.60 L1053.85,163.40 L1055.25,171.40 L1024.31,185.00 L964.46,162.20 Z" fill="#103c35" stroke="#abe2bc" stroke-width="1.6"/>
+<path d="M1009.82,152.60 L987.98,162.20" stroke="#42f4c2" stroke-width="2.4"/>
+<path d="M1018.22,155.80 L996.38,165.40" stroke="#42f4c2" stroke-width="2.4"/>
+<path d="M1026.62,159.00 L1004.78,168.60" stroke="#42f4c2" stroke-width="2.4"/>
+<path d="M1035.02,162.20 L1013.18,171.80" stroke="#42f4c2" stroke-width="2.4"/>
+<path d="M1080 110l26-28h81" fill="none" stroke="#79a592"/><circle cx="1080" cy="110" r="3" fill="#42f4c2"/><text x="1188" y="73" text-anchor="end" fill="#a2bbaa" font-family="monospace" font-size="10" letter-spacing="1.2">RX / SIGNAL</text>
+</g></svg>
