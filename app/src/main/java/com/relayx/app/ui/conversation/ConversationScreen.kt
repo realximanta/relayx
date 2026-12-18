@@ -17,6 +17,8 @@ import com.relayx.app.auth.AccountSessionPort
 import com.relayx.app.media.AttachmentComposer
 import com.relayx.app.media.MessageAttachment
 import com.relayx.app.messaging.*
+import com.relayx.app.wallpaper.WallpaperBackdrop
+import com.relayx.app.wallpaper.WallpaperChooser
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.drinkless.tdlib.TdApi
@@ -63,6 +65,7 @@ private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, on
             catch (_: Exception) { SponsorGate.Blocked("Couldn’t verify sponsored content for this chat.") }
     }
     var search by remember { mutableStateOf(false) }
+    var wallpaper by remember { mutableStateOf(false) }
     var action by remember { mutableStateOf<ThreadMessage?>(null) }
     val knownSenders = remember { mutableStateMapOf<Long, String>() }
     var reply by remember { mutableStateOf<ThreadMessage?>(null) }
@@ -125,6 +128,7 @@ private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, on
             TextButton(onClick = onBack) { Text("Back") }
             Text(title.ifBlank { "Conversation" }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = { wallpaper = true }) { Text("Wallpaper") }
             if (sponsor is SponsorGate.Ready) TextButton(onClick = { search = !search }) {
                 Text(if (search) "Close search" else "Search")
             }
@@ -155,7 +159,9 @@ private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, on
         }
         if (state.messages.isEmpty() && state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (state.messages.isEmpty() && !state.loading && !state.hasOlder) Text("No messages in this chat yet.")
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, reverseLayout = true, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            WallpaperBackdrop(port.accountId, chatId, Modifier.matchParentSize())
+            LazyColumn(Modifier.fillMaxSize(), state = list, reverseLayout = true, verticalArrangement = Arrangement.spacedBy(7.dp)) {
             items(timeline, key = { it.key }) { row ->
                 when (row) {
                     is TimelineItem.Ad -> SponsoredCard(port, chatId, row.ad) { sponsorVersion++ }
@@ -167,6 +173,7 @@ private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, on
                     Text(if (state.loading) "Loading messages…" else "Load earlier messages")
                 }
             }
+        }
         }
         Text("Chat ID: $chatId", style = MaterialTheme.typography.labelSmall)
         if (state.typing) Text("Typing…", style = MaterialTheme.typography.labelMedium)
@@ -214,14 +221,16 @@ private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, on
                 Text("Markdown formatting")
             }
             if (markdown) Text("Use *bold*, _italic_ or `code`. Telegram checks the formatting.", style = MaterialTheme.typography.bodySmall)
-            Row {
-                listOf("🙂","❤️","👍","🎉","🙏").forEach { emoji ->
-                    TextButton(onClick = { composer += emoji; typingEpoch++ }, contentPadding = PaddingValues(4.dp), enabled = !publishing) { Text(emoji) }
-                }
+            com.relayx.app.ui.settings.QuickEmojiBar(enabled = !publishing) { emoji ->
+                composer += emoji
+                typingEpoch++
             }
         }
         if (attaching && chat != null) AttachmentComposer(port, chatId, reply?.id)
     }
+    if (wallpaper) AlertDialog(onDismissRequest = { wallpaper = false }, title = { Text("Chat wallpaper") },
+        text = { WallpaperChooser(port.accountId, chatId) },
+        confirmButton = { TextButton(onClick = { wallpaper = false }) { Text("Done") } })
     if (stickers) ThreadStickers(port, chatId, reply?.id) { stickers = false }
     action?.let { msg ->
         ThreadActions(thread, msg, canSend = state.canSendText, allowReactions = chat?.permissions?.canReactToMessages == true,

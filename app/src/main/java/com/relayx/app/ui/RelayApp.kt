@@ -1,5 +1,7 @@
 package com.relayx.app.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +18,7 @@ import com.relayx.app.auth.AuthStep
 import com.relayx.app.auth.TelegramAccounts
 import com.relayx.app.ui.chats.ChatIndexController
 import com.relayx.app.ui.chats.ChatIndexScreen
+import com.relayx.app.ui.settings.AppearanceSettingsScreen
 import com.relayx.app.transport.LibraryInfo
 import com.relayx.app.transport.TelegramTransport
 import kotlinx.coroutines.Dispatchers
@@ -28,8 +31,12 @@ internal fun RelayApp(transport: TelegramTransport, accounts: TelegramAccounts) 
     val accountState by accounts.state.collectAsState()
     val active = accountState.accounts.firstOrNull { it.id == accountState.active && it.step == AuthStep.READY && !it.removing }
     var openedThread by remember(active?.id) { mutableStateOf<InboxThread?>(null) }
+    val appearance by LocalAppearanceStore.current.settings.collectAsState()
     Scaffold { insets ->
-        NavHost(nav, startDestination = "home", modifier = Modifier.padding(insets)) {
+        NavHost(nav, startDestination = "home", modifier = Modifier.padding(insets),
+            enterTransition = { if (appearance.reduceMotion) EnterTransition.None else androidx.compose.animation.fadeIn() },
+            exitTransition = { if (appearance.reduceMotion) ExitTransition.None else androidx.compose.animation.fadeOut() }
+        ) {
             composable("home") {
                 Page {
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
@@ -39,6 +46,7 @@ internal fun RelayApp(transport: TelegramTransport, accounts: TelegramAccounts) 
                         onClick = { openedThread = null; nav.navigate("inbox") { launchSingleTop = true } },
                         enabled = active != null
                     ) { Text(stringResource(R.string.relay_open_inbox)) }
+                    OutlinedButton(onClick = { nav.navigate("appearance") { launchSingleTop = true } }) { Text("Appearance") }
                     Button(onClick = { nav.navigate("diagnostics") { launchSingleTop = true } }) {
                         Text(stringResource(R.string.diagnostics))
                     }
@@ -89,6 +97,7 @@ internal fun RelayApp(transport: TelegramTransport, accounts: TelegramAccounts) 
                     }
                 }
             }
+            composable("appearance") { AppearanceSettingsScreen(active?.id) { nav.popBackStack() } }
             composable("diagnostics") {
                 val state by produceState<Probe>(Probe.Loading, transport) {
                     value = withContext(Dispatchers.IO) {
