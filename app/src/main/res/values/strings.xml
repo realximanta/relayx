@@ -8,5 +8,4 @@
     <color name="icon_background">#103C35</color>
     <string name="relay_open_inbox">Open chats</string>
     <string name="relay_inbox_unavailable">Sign in to a Telegram account to open its chats.</string>
-    <string name="relay_chat_engine_preview">This chat is synced. Conversation tools are added in the messaging milestone.</string>
 </resources>

@@ -1,3 +1,13 @@
+# M4 — Messaging and media (implementation, Android acceptance pending)
+
+Conversation opens only through its active account session. The thread uses native TDLib history snapshots and updates, supports capability-checked message actions, and renders server-confirmed sending state. Scoped media import, user-initiated microphone recording, private downloads and playback never require broad storage access. Protected material is not exported. Channels/bots are gated on sponsored content that RelayX can render; unsupported formats block the timeline rather than silently hiding required ads.
+
+Standalone verification against the official API 35/Compose classpath and pinned generated TDLib: **7 thread, 19 media and 5 sponsor/privacy JVM tests passed**. Two Compose conversation scenarios are authored, not claimed as device-tested. Real Telegram delivery, attachments/microphone, sponsored impressions on actual channels, and owner-run account switching remain acceptance gates. No live credentials were used.
+
+The M2 Fast CI rerun passed after the matching attested bundle was published. That run covered native reuse, lint, JVM tests, dependency audit and signed-configuration-free debug APK assembly for the M2 hotfix commit. It does not verify these newer M3/M4 commits.
+
+---
+
 # M3 — Chat engine (implementation, Android acceptance pending)
 
 M3 introduces a real TDLib chat directory scoped to each active account, with separate main and archive paging, username/name search, native ordering, unread and mute state, and an inbox with exactly three browse categories. Groups remain reachable through search. Changing accounts discards the previous screen state and closes chat handles tied to that view.
