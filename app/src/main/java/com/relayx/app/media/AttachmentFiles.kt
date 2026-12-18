@@ -13,11 +13,11 @@ import kotlinx.coroutines.withContext
 import org.drinkless.tdlib.TdApi
 import java.io.File
 import java.io.IOException
-import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.coroutineContext
 
 internal class AttachmentFiles(private val context: Context, accountId: String) {
-    val account = File(File(context.noBackupFilesDir, "telegram-accounts"), MediaBounds.account(accountId))
+    val account = File(File(context.noBackupFilesDir.canonicalFile, "telegram-accounts"), MediaBounds.account(accountId))
     private val outbox = File(account, "outbox")
     private val receipts = OutboxReceipts(outbox)
     fun trackQueued(port: AccountSessionPort, file: File, chatId: Long, tempId: Long) {
@@ -39,56 +39,58 @@ internal class AttachmentFiles(private val context: Context, accountId: String) 
             }
         }
     }
-    private fun createFolder(): File {
-        // Do not re-create an account directory after a concurrent logout.
-        check(account.isDirectory) { "Account is no longer available." }
-        check(outbox.isDirectory || outbox.mkdir() || outbox.isDirectory) { "Local media is unavailable." }
-        receipts.prune(MediaBounds.MAX_STAGING - MediaBounds.MAX_FILE, System.currentTimeMillis())
-        val used = outbox.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        check(used <= MediaBounds.MAX_STAGING - MediaBounds.MAX_FILE) { "The private outbox is full." }
-        return File(outbox, UUID.randomUUID().toString()).also { check(it.mkdir()) }
-    }
+    private fun createFolder(): File = DraftReservations.PROCESS.allocate(account, MediaBounds.MAX_FILE, MediaBounds.MAX_STAGING)
     fun voiceFile(): File = File(createFolder(), "Voice note.m4a")
-
-    fun discard(file: File) {
-        if (runCatching { MediaBounds.inside(outbox, file) }.getOrDefault(false)) {
-            file.delete()
-            file.parentFile?.takeIf { it.parentFile == outbox }?.delete()
-        }
+    fun handOff(file: File): Boolean = runCatching { DraftReservations.PROCESS.handOff(account, file) }.isSuccess
+    fun reclaimRejected(file: File): Boolean = runCatching {
+        DraftReservations.PROCESS.reclaimRejected(account, file)
+    }.getOrDefault(false)
+    fun discard(file: File) { runCatching { DraftReservations.PROCESS.discard(account, file) } }
+    suspend fun recoverAbandoned() = withContext(Dispatchers.IO) {
+        runCatching { DraftReservations.PROCESS.recover(account) }
+        Unit
     }
     fun verified(path: String): File? = if (path.isBlank()) null else runCatching {
         File(path).takeIf { MediaBounds.readable(account, it) }
     }.getOrNull()
 
-    suspend fun stage(uri: Uri, progress: (Long) -> Unit): Pair<File,String> = withContext(Dispatchers.IO) {
-        require(uri.scheme == "content" && !uri.authority.isNullOrBlank()) { "Choose a file in Android’s picker." }
-        val cr = context.contentResolver
-        var name = "attachment"
-        cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val nameCol = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                val sizeCol = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (nameCol >= 0) name = MediaBounds.displayName(cursor.getString(nameCol))
-                if (sizeCol >= 0 && !cursor.isNull(sizeCol))
-                    require(cursor.getLong(sizeCol) <= MediaBounds.MAX_FILE) { "Choose a file no larger than 64 MiB." }
-            }
-        }
-        val mime = cr.getType(uri).orEmpty()
-        val file = File(createFolder(), name)
-        val task = coroutineContext
+    suspend fun stage(uri: Uri, progress: (Long) -> Unit): Pair<File,String> {
+        // withContext may discard an already-produced result if the UI cancellation wins
+        // during the return dispatch. Carry ownership across that boundary for cleanup.
+        val owned = AtomicReference<File?>(null)
         try {
-            cr.openInputStream(uri)?.use { input ->
-                file.outputStream().use { out ->
-                    var last = -1L
-                    MediaBounds.copy(input, out, MediaBounds.MAX_FILE) { n ->
-                        task.ensureActive()
-                        if (n / 262144 != last) { last = n / 262144; progress(n) }
+            return withContext(Dispatchers.IO) {
+                require(uri.scheme == "content" && !uri.authority.isNullOrBlank()) { "Choose a file in Android’s picker." }
+                val cr = context.contentResolver
+                var name = "attachment"
+                cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val nameCol = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        val sizeCol = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (nameCol >= 0) name = MediaBounds.displayName(cursor.getString(nameCol))
+                        if (sizeCol >= 0 && !cursor.isNull(sizeCol))
+                            require(cursor.getLong(sizeCol) <= MediaBounds.MAX_FILE) { "Choose a file no larger than 64 MiB." }
                     }
                 }
-            } ?: throw IOException("The selected file could not be read.")
-            task.ensureActive()
-            file to mime
-        } catch (t: Throwable) { discard(file); throw t }
+                val mime = cr.getType(uri).orEmpty()
+                val file = File(createFolder(), name).also(owned::set)
+                val task = coroutineContext
+                cr.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { out ->
+                        var last = -1L
+                        MediaBounds.copy(input, out, MediaBounds.MAX_FILE) { n ->
+                            task.ensureActive()
+                            if (n / 262144 != last) { last = n / 262144; progress(n) }
+                        }
+                    }
+                } ?: throw IOException("The selected file could not be read.")
+                task.ensureActive()
+                file to mime
+            }
+        } catch (t: Throwable) {
+            owned.get()?.let(::discard)
+            throw t
+        }
     }
 }
 

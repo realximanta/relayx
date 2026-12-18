@@ -29,9 +29,9 @@ import java.time.format.FormatStyle
 
 /** Never use rememberSaveable for message bodies, drafts, search terms or account data. */
 @Composable
-internal fun ConversationScreen(accountId: String, port: AccountSessionPort, chatId: Long, title: String, onProfile: (() -> Unit)? = null, onBack: () -> Unit) {
+internal fun ConversationScreen(accountId: String, port: AccountSessionPort, chatId: Long, title: String, initiallyOffline: Boolean = false, onProfile: (() -> Unit)? = null, onBack: () -> Unit) {
     if (accountId != port.accountId) return
-    key(accountId, port, chatId) { ThreadBody(port, chatId, title, onProfile, onBack) }
+    key(accountId, port, chatId) { ThreadBody(port, chatId, title, initiallyOffline, onProfile, onBack) }
 }
 
 internal suspend fun safelyThread(onError: (String) -> Unit, work: suspend () -> Unit): Boolean =
@@ -40,10 +40,11 @@ internal suspend fun safelyThread(onError: (String) -> Unit, work: suspend () ->
     catch (_: Exception) { onError("The request could not be completed. Check your connection and try again."); false }
 
 @Composable
-private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, onProfile: (() -> Unit)?, onBack: () -> Unit) {
+private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, initiallyOffline: Boolean, onProfile: (() -> Unit)?, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var attempt by remember { mutableIntStateOf(0) }
-    val thread = remember(attempt) { MessageThread(port, chatId, scope) }
+    val thread = remember(attempt) { MessageThread(port, chatId, scope, initiallyOffline = initiallyOffline) }
+    val away by thread.awayFromLatest.collectAsState()
     val state by thread.state.collectAsState()
     val visible = privateConversationIsVisible()
     var notice by remember { mutableStateOf<String?>(null) }
@@ -161,6 +162,7 @@ private fun ThreadBody(port: AccountSessionPort, chatId: Long, title: String, on
             Text("Showing available messages. Synchronization didn’t finish.", style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { scope.launch { syncFailed = !safelyThread(onError) { thread.open() } } }) { Text("Retry synchronization") }
         }
+        if (away) TextButton(onClick = { scope.launch { safelyThread(onError) { thread.latest(); list.scrollToItem(0) } } }) { Text("Back to latest") }
         if (state.messages.isEmpty() && state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (state.messages.isEmpty() && !state.loading && !state.hasOlder) Text("No messages in this chat yet.")
         Box(Modifier.weight(1f).fillMaxWidth()) {

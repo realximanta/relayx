@@ -102,6 +102,7 @@ internal fun RelayApp(transport: TelegramTransport, accounts: TelegramAccounts) 
                     }
                 } else {
                     ConversationScreen(selected.accountId, port, selected.chatId, selected.title,
+                        initiallyOffline = active?.connection == "Waiting for network",
                         onProfile = { profileChat = selected.chatId; nav.navigate("profile") }) {
                         openedThread = null
                         nav.popBackStack()

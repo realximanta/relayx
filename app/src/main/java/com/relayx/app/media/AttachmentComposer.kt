@@ -25,6 +25,7 @@ import java.io.File
 internal fun AttachmentComposer(port: AccountSessionPort, chatId: Long, replyTo: Long? = null) = key(port, chatId) {
     val context = LocalContext.current
     val files = remember { AttachmentFiles(context.applicationContext, port.accountId) }
+    LaunchedEffect(files) { files.recoverAbandoned() }
     val scope = rememberCoroutineScope()
     var alive by remember { mutableStateOf(true) }
     var rights by remember { mutableStateOf<AttachmentRights?>(null) }
@@ -154,6 +155,10 @@ internal fun AttachmentComposer(port: AccountSessionPort, chatId: Long, replyTo:
                         if (!alive) { files.discard(source); return@allow }
                         rights = verified
                         if (!verified.permits(outgoing)) { submitting = false; note = "Telegram does not allow that attachment type here."; return@allow }
+                        if (!files.handOff(source)) {
+                            submitting = false; note = "Could not reserve this upload. Discard and choose the file again."
+                            return@allow
+                        }
                         port.send(TdApi.SendMessage(chatId, null, reply, null, null, outgoing)) { result ->
                         when (result) {
                             is TdApi.Message -> {
@@ -165,8 +170,17 @@ internal fun AttachmentComposer(port: AccountSessionPort, chatId: Long, replyTo:
                                 }
                             }
                             else -> {
-                                if (alive) note = "Telegram did not accept this attachment. Retry or discard."
-                                else if (result !is TdApi.Error || result.code != 499) files.discard(source)
+                                // A local selection loss or transport failure does not prove the
+                                // native client rejected the send. Preserve the source in that case.
+                                val definitelyRejected = result is TdApi.Error && result.code != 499 &&
+                                    result.message != "LOCAL_CLIENT_UNAVAILABLE"
+                                val reclaimed = definitelyRejected && files.reclaimRejected(source)
+                                if (!alive && reclaimed) files.discard(source)
+                                if (alive && reclaimed) note = "Telegram did not accept this attachment. Retry or discard."
+                                else if (alive) {
+                                    prepared = null; content = null
+                                    note = "Could not confirm delivery. Check the conversation before resending."
+                                }
                             }
                         }
                         if (alive) submitting = false
