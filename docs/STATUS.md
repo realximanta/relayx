@@ -1,4 +1,12 @@
-# M2 hotfix — authentication cancellation and CI optimization (pending verification)
+# M3 — Chat engine (implementation, Android acceptance pending)
+
+M3 introduces a real TDLib chat directory scoped to each active account, with separate main and archive paging, username/name search, native ordering, unread and mute state, and an inbox with exactly three browse categories. Groups remain reachable through search. Changing accounts discards the previous screen state and closes chat handles tied to that view.
+
+Verified locally against the unmodified generated bindings for the pinned TDLib revision: **18 standalone JVM tests passed** (directory, reducer, controller, and account transport). Four Compose inbox scenarios were added; those have not yet been run on an emulator. Standalone JVM verification is not an Android APK build, a real Telegram login, or device acceptance. The separate M2 hotfix is still a gate for release.
+
+---
+
+# M2 hotfix — authentication cancellation and CI optimization (merged; Fast CI verified)
 
 Base main: ccfe8b77ea6e705ca4fb1c51f9affcbd97fe682c (M2 merged).
 
@@ -19,7 +27,7 @@ Fast CI replaces Android CI; no native compilation or emulator. A separate Nativ
 Initial native publication attempt [48982252481](https://github.com/realximanta/relayx/actions/runs/48982252481) failed in 10 seconds: GHCR denied workflow credentials before compilation. Distribution changed to durable native-only orphan Git branches, with no registry permissions required. No native compilation occurred in that attempt. A subsequent branch-based bootstrap was superseded to correct workflow expression syntax; the native concurrency group cancels the superseded build. Fast CI runs 48982298867 and 48982412310 failed early before the corrected trusted bundle was available; those runs are not successful performance benchmarks.
 
 
-Source changes and tests are authored, not yet executed. New native package publication, Fast CI duration, native reuse, corrected emulator test and dependency audit remain to be verified. Manual dispatch requires the workflow to exist on the default branch and owner-operated Actions access. No merge, release tags or app APK publication authorized or performed. M3 has not started.
+The matching bundle was later published. The [Fast CI rerun](https://github.com/realximanta/relayx/actions/runs/48982545499) passed native restore, lint, JVM tests, debug APK assembly, native checks and dependency audit. The owner merged PR #3. Device instrumentation, live login, and release acceptance remain separate gates; no release was published.
 
 ---
 

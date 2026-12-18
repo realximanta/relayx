@@ -16,11 +16,14 @@ RelayX is an independent, native Android Telegram client with a developer dashbo
 - Security: per-account encrypted TDLib database keys via Android Keystore, app-private files, no logs/analytics of OTPs, 2FA passwords, tokens or message content; no cloud backup of sessions. Biometric lock, safe intent/deep-link routing, no broad permissions. Bot/GitHub credentials added locally by explicit consent.
 
 ## Milestones
-M1: reproducible Gradle wrapper and official native TDLib build, architecture, branding, navigation, CI and JNI smoke tests.
-M2: real Telegram authorization state machine, error handling, 2FA, multiple account isolation and logout, test credentials supplied by owner only.
-M3: real chat folders, message timeline/composer, attachments/emoji/reactions, search, paging and offline operation; channel compliance.
-M4: profiles and own account editing, settings parity matrix, wallpaper, themes, accessible animated UI and safe browser.
-M5: notification delivery and bot alert inbox, analytics, GitHub dashboard and credential handling. No third-party backend by default.
-M6: end-to-end security, emulator/device QA, accessibility/performance, dependency scan, signed APK workflow verification, privacy notice and owner approval before public release.
+
+- **M1 — Foundation:** Reproducible wrapper, verified pinned TDLib build, architecture, branding, navigation, CI and JNI smoke checks.
+- **M2 — Authentication and accounts:** Native authorization, supported phone/code/2FA flows, independent encrypted account stores, cancellation and logout. The separate M2 hotfix is a verification gate, not a ninth milestone.
+- **M3 — Chat engine:** Real chat sync, Bots/Channels/Contacts & Non-contacts, global search as the route to groups, pinned/unread/archive state, list paging, offline visibility, and account isolation.
+- **M4 — Messaging and media:** Real conversations and paging, send/reply/edit/delete/forward/reactions where allowed, media/voice with scoped access, retries, and sponsored channel compliance.
+- **M5 — Customization:** Accessible navigation, local themes, accents, chat wallpapers, and optional licensed emoji appearance without changing Unicode or paid entitlements.
+- **M6 — Advanced features:** Authorized profiles and privacy settings, Saved Messages, safe browser, channel/bot controls, notifications, and owner-authorized read-only developer integrations.
+- **M7 — Performance and security:** Account lifecycle and offline/resume checks, bounded private cache, low-end device performance, accessibility and dependency/native/security audits.
+- **M8 — Production readiness:** End-to-end emulator and device QA, signing rehearsal, privacy and release documentation. Release only after explicit owner approval.
 
 See AGENTS.md for acceptance gates. Release tags are manually created by the owner only.
