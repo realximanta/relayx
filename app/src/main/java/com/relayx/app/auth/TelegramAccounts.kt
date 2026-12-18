@@ -5,6 +5,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import com.relayx.app.chats.data.ChatDirectory
+import com.relayx.app.chats.data.ChatDirectorySource
 import com.relayx.app.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +24,7 @@ internal class TelegramAccounts private constructor(context: Context) {
     val state = mutable.asStateFlow()
     private class Session(val id: String, var removing: Boolean) {
         var client: Client? = null
+        var directory: ChatDirectory? = null
         var view = AuthView(id)
         var requestedRemoval = false
         var paramsSent = false
@@ -34,11 +37,55 @@ internal class TelegramAccounts private constructor(context: Context) {
     }
     private val sessions = linkedMapOf<String, Session>()
     private var active = vault.active()
+    private class Selection(val session: Session, val port: ActiveAccountPort, val directory: FocusedDirectory)
+    private var selection: Selection? = null
+
+    private fun isSelected(s: Session) = active == s.id && sessions[s.id] === s &&
+        s.view.step == AuthStep.READY && !s.removing && s.client != null
+
+    private fun reconcileSelection() {
+        val old = selection ?: return
+        if (isSelected(old.session)) return
+        selection = null
+        old.directory.close()
+        old.port.close()
+    }
+
+    private fun selectionFor(id: String): Selection? {
+        reconcileSelection()
+        selection?.let { return it.takeIf { current -> current.session.id == id } }
+        val s = sessions[id]?.takeIf(::isSelected) ?: return null
+        val source = s.directory ?: return null
+        val port = ActiveAccountPort(id, { isSelected(s) }) { request, receive -> sendForSession(s, request, receive) }
+        return Selection(s, port, FocusedDirectory(source, { isSelected(s) })).also { selection = it }
+    }
+
+    fun chatDirectory(id: String): ChatDirectorySource? = selectionFor(id)?.directory
+    fun sessionPort(id: String): AccountSessionPort? = selectionFor(id)?.port
+
+    private fun sendForSession(s: Session, request: TdApi.Function<*>, receive: (TdApi.Object) -> Unit) {
+        val client = s.client
+        if (client == null || sessions[s.id] !== s || s.removing || s.view.step != AuthStep.READY) {
+            receive(TdApi.Error(499, "LOCAL_SESSION_NOT_READY")); return
+        }
+        try {
+            client.send(request) { result ->
+                handler.post {
+                    val ready = sessions[s.id] === s && s.client === client && !s.removing && s.view.step == AuthStep.READY
+                    receive(if (ready) result else TdApi.Error(499, "LOCAL_SESSION_NOT_READY"))
+                }
+            }
+        } catch (_: RuntimeException) {
+            receive(TdApi.Error(500, "LOCAL_CLIENT_UNAVAILABLE"))
+        }
+    }
+
     private var countries = emptyList<Country>()
     private var loggingReady = false
     private fun now() = SystemClock.elapsedRealtime()
     private fun publish() {
         if (active !in sessions.keys) active = sessions.keys.firstOrNull()
+        reconcileSelection()
         mutable.value = AccountsView(configured, sessions.values.map { it.view.copy(removing = it.removing) }, active, countries)
     }
 
@@ -77,7 +124,11 @@ internal class TelegramAccounts private constructor(context: Context) {
     private fun open(id: String, removing: Boolean) {
         val s = Session(id, removing)
         s.safeLocalClose = !vault.mayHaveSession(id)
+        sessions[id]?.directory?.clear()
         sessions[id] = s
+        s.directory = ChatDirectory(enqueueSnapshot = { task -> handler.post { task() } }) { request, receive ->
+            sendForSession(s, request, receive)
+        }
         try {
             if (!loggingReady) {
                 Client.execute(TdApi.SetLogVerbosityLevel(0))
@@ -99,10 +150,19 @@ internal class TelegramAccounts private constructor(context: Context) {
     }
 
     private fun onUpdate(s: Session, event: TdApi.Object) {
+        // Attach before authorization so peer metadata that precedes a chat is not lost.
+        // Session storage and row projections are separate for every account.
+        if (!s.removing) s.directory?.onUpdate(event)
         when (event) {
             is TdApi.UpdateAuthorizationState -> {
                 val auth = event.authorizationState
                 s.view = reduceAuth(s.view, auth, now())
+                if (auth is TdApi.AuthorizationStateClosing || auth is TdApi.AuthorizationStateLoggingOut ||
+                    auth is TdApi.AuthorizationStateClosed) {
+                    s.directory?.clear()
+                    s.directory = null
+                    reconcileSelection()
+                }
                 when (auth) {
                     is TdApi.AuthorizationStateWaitTdlibParameters -> {
                         if (!s.paramsSent && !s.requestedRemoval && !s.closingForRetry && !s.closedObserved) {
@@ -148,7 +208,12 @@ internal class TelegramAccounts private constructor(context: Context) {
                     else -> "Connecting"
                 })
             }
+            else -> {
+                selection?.takeIf { it.session === s }?.port?.onUpdate(event)
+                return // Ordinary chat events don't mutate account/auth state.
+            }
         }
+        selection?.takeIf { it.session === s }?.port?.onUpdate(event)
         publish()
     }
 
